@@ -1,0 +1,25 @@
+# 데이터 (라이선스·용량상 저장소에 올리지 않음)
+*.xlsx
+*.xls
+*.csv
+*.pkl
+WESAD/
+SWELL/
+*.txt
+
+# 파이썬
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 문서 바이너리(마크다운만 버전관리)
+*.docx
+*.pptx
