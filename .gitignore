@@ -6,6 +6,7 @@
 WESAD/
 SWELL/
 *.txt
+!requirements.txt
 
 # 파이썬
 __pycache__/

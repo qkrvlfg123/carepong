@@ -1,0 +1,18 @@
+# 데이터 처리
+pandas
+numpy
+openpyxl
+
+# 모델링 / 통계
+scikit-learn
+scipy
+statsmodels
+joblib
+
+# 시각화 / 해석
+matplotlib
+seaborn
+shap
+
+# 생체신호(HRV) 전처리
+neurokit2
