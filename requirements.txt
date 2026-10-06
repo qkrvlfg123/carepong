@@ -1,18 +1,14 @@
-# 데이터 처리
-pandas
+# 추론 (predict.py) — 표준 라이브러리만, 외부 패키지 불필요
+# 수집기 (collector/pillymon.py)
+pynput
+pygetwindow
 numpy
-openpyxl
-
-# 모델링 / 통계
+# 학습 재현 (notebooks)
+pandas
 scikit-learn
 scipy
 statsmodels
 joblib
-
-# 시각화 / 해석
-matplotlib
+openpyxl
 seaborn
-shap
-
-# 생체신호(HRV) 전처리
-neurokit2
+matplotlib

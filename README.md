@@ -1,77 +1,83 @@
-# 키·마우스 기반 업무 컨디션 감지 모델
+# keyboard-mouse-1st-modeling
 
-직장인의 키보드·마우스 사용 패턴으로 **업무 컨디션**을 감지하는 모델. 
-데스크톱 펫이 "평소보다 몰아치니 잠깐 쉬었다 갈까요?"라고 제안하는 업무 리듬 관리 서비스.
+케어퐁(CarePong) 1차 — **키·마우스 기반 스트레스 감지 모델**
 
-**핵심:** 키·마우스는 '체감 스트레스'가 아니라 '업무 부하·컨디션'을 감지한다(체감 스트레스 상관 r≈0). 스트레스를 진단하지 않고, 
-평소 대비 몰아치는 순간에 휴식을 권한다. 정밀한 스트레스는 워치 HRV가 결합되는 2차의 몫.
+직장인의 키보드·마우스 사용 패턴(16지표)으로 업무 과부하(스트레스)를 1분마다 감지한다. 데스크톱 펫이 "평소보다 몰아치니 잠깐 쉬었다 갈까요?"라고 제안하는 서비스의 DA(데이터 분석) 파트.
+
+> **핵심:** 키·마우스는 업무 부하·리듬을 감지한다. 1차는 '스트레스'로 통일하며, 정밀한 생리 스트레스는 **손가락 PPG**가 결합되는 2차에서 보완한다.
 
 ---
 
 ## 결과 요약
 
-| 맞추는 것 | AUC | 의미 |
+| 무엇을 맞히나 | AUC | 의미 |
 |---|---|---|
-| 키·마우스 → 업무 부하 조건 | 0.62 | 어느 정도 맞힘 → 컨디션 측정 |
-| 키·마우스 → 체감 스트레스(설문) | 0.48 | 못 맞힘 → 스트레스는 측정 불가 |
-| v2 결합 (절대값 + 개인 편차) | 0.69 | 개인 편차 추가로 상승 |
-| 워치 HRV → 스트레스 (WESAD) | 0.95 | 스트레스는 생체 신호에 나타남 |
+| 키·마우스 → 업무 부하 | 0.63 | 스트레스(업무 부하) 측정 |
+| v2 결합 (절대값 + 개인 편차) | 0.69~0.75 | 개인 편차로 상승 |
+| 손가락 PPG → 스트레스 (MAUS) | 0.71 | 2차 생체 층 |
 
-- **모델:** 로지스틱 회귀. **v1**(절대값 16개, 공통) / **v2**(절대값+개인 편차 32개, 개인 맞춤)
+- **모델:** 로지스틱 회귀 16피처 + isotonic 보정. v1(공통) / v2(개인 맞춤)
 - **검증:** 사람 단위 교차검증(LOSO) · 누수 점검(DeLong) · Nested CV · 확률 보정
-- **판정:** 컨디션 지수 0~100. 통계 컷 50점, 개입 컷 65점(Youden 최적점)
+- **판정:** 스트레스 지수 0~100. 관찰 컷 50 / 개입 컷 63 (Youden's J)
+- **구현:** 순수 numpy (`model_v1.json` + `predict.py`) → sklearn 불필요, 환경 무관
 
 ---
 
 ## 폴더 구조
 
 ```
-pillymon-condition-model/
-├── notebooks/          # 재현 가능한 분석·학습 노트북
-│   ├── 01_train_v1_common_model.ipynb     # v1 공통 모델 → stress_model.pkl
-│   ├── 02_train_v2_personal_model.ipynb   # v2 개인 맞춤 → stress_model_v2.pkl
-│   ├── 03_data_validation.ipynb           # 결측·이상치·상관·VIF 검증
-│   ├── 04_methodology_validation.ipynb    # 확률보정·NestedCV·DeLong
-│   ├── 05_model_explain_shap.ipynb        # 로지스틱 계수·SHAP
-│   └── 06_wesad_hrv_parse.ipynb           # WESAD 손목 HRV 파싱(2차용)
-├── models/             # 학습된 모델 파일(.pkl) — 노트북 실행 시 생성
-├── reports/            # 보고서
-│   ├── comprehensive_report.md            # 종합 보고서(검증 전체)
-│   ├── team_summary.md                    # 팀 공유 요약
-│   └── model_explanation.md               # v1/v2 모델 핵심 설명
-└── docs/               # 참고 문서
-    ├── swell_questionnaire_kr.md          # SWELL 설문지 한국어 번역
-    ├── decision_log.md                    # 의사결정 기록
-    └── plan_alignment.md                  # 기획서 정렬 확인
+keyboard-mouse-1st-modeling/
+├── predict.py                  # 추론 (순수 numpy) — predict(features) → {stress_score, level, ...}
+├── models/
+│   ├── model_v1.json           # 16피처 모델 (계수·표준화·isotonic·컷 50/63)
+│   └── validation_samples.json # 입력-기대출력 5건 (서버 검증·대조)
+├── collector/
+│   ├── pillymon.py             # 1차 수집기 (키·마우스 1분 집계 + 자가보고)
+│   └── stress_model.json       # 판정용 (= model_v1.json)
+├── notebooks/                  # 재현 가능한 학습·검증 노트북
+│   ├── 01_train_v1_model.ipynb       # v1 공통 → model_v1.json
+│   ├── 02_train_v2_personal.ipynb    # v2 개인 맞춤
+│   ├── 03_data_validation.ipynb      # 결측·이상치·상관·VIF
+│   ├── 04_methodology_validation.ipynb # LOSO·NestedCV·DeLong
+│   ├── 05_model_explain.ipynb        # 로지스틱 계수·해석
+│   └── 06_finger_ppg_parse.ipynb     # 손가락 PPG HRV (2차용, MAUS)
+├── reports/                    # 보고서 (종합·팀요약·모델설명)
+└── docs/                       # 의사결정·알고리즘·API/DB 명세
 ```
 
 ---
 
 ## 실행 방법
 
-### 1. 환경
-```bash
-pip install pandas numpy scikit-learn scipy statsmodels joblib openpyxl seaborn matplotlib
-# (선택) SHAP 사용 시: pip install "numpy<2.2" shap
-```
-
-### 2. 데이터 준비
-SWELL-KW 데이터셋의 `Behavioral-features - per minute.xlsx`가 필요하다(라이선스상 저장소에 포함하지 않음).
-[SWELL-KW 데이터셋](http://persistent-identifier.nl/?identifier=urn:nbn:nl:ui:13-kwrv-3e)에서 받는다.
-
-### 3. 모델 학습
-`notebooks/01_train_v1_common_model.ipynb`를 열어 상단 `PATH`를 본인 엑셀 경로로 수정 → **Run All**.
-→ `stress_model.pkl` 생성. v2도 동일하게 `02_...`를 실행하면 `stress_model_v2.pkl` 생성.
-
-### 4. 모델 사용 (인수인계)
+### 추론 (sklearn 불필요)
 ```python
-import joblib, numpy as np
-m = joblib.load('stress_model.pkl')          # 학습 완료된 모델(추가 학습 불필요)
-p = m['pipe'].predict_proba(row_df[m['features']].values)[:,1]
-index = round(m['iso'].predict(p)[0] * 100)  # 컨디션 지수 0~100
-if index >= m['cut_intervene']:
-    intervene()                              # 펫 개입
+from predict import predict
+r = predict({"SnKeyStrokes": 142, "SnChars": 110, "SnLeftClicked": 21, "SnMouseDistance": 5120.5})
+# → {"stress_score": 62.6, "level": "observe", "prob": 0.626, ...}
+# 활동0(키+마우스 합 0)이면 stress_score = None
 ```
+
+### 수집기 (1차 데이터 수집)
+```bash
+pip install pynput pygetwindow numpy
+python collector/pillymon.py
+```
+> ⚠️ 수집기는 입력 **횟수·패턴만** 집계한다. 실제 입력 내용·비밀번호는 저장하지 않는다.
+> 보안 프로그램이 키 후킹을 키로거로 오인할 수 있으나, 입력 내용은 수집하지 않는다.
+
+### 학습 재현
+`notebooks/01_train_v1_model.ipynb`에서 SWELL-KW 엑셀 경로 수정 → Run All → `model_v1.json` 생성.
+
+---
+
+## 알람·수집 정책 (요약)
+
+- **수집 시간:** 08:30~18:30 (업무시간만)
+- **체크인:** 하루 5~8회 — 아침 기준선(첫 활동 30분) + 고정 보충(11:30·14·15:30·17) + 과부하
+- **과부하:** 슬라이딩 윈도우 (최근 30분 중 20분 누적, 지수≥63)
+- **1시간 텀:** 팝업 뜬 시각 기준 60분 내 다른 팝업 없음
+- **라벨:** YES/NO + 1~5점, 팝업 자동 안 닫힘 (status·latency 기록)
+- 상세: `docs/algorithm_spec.md`
 
 ---
 
@@ -79,14 +85,14 @@ if index >= m['cut_intervene']:
 
 | 단계 | 방법 | 측정 | 성능 |
 |---|---|---|---|
-| 1차 (현재) | v1 공통 모델 (키·마우스) | 컨디션 | AUC 0.62 |
-| 2차 | v2 개인 맞춤 (개인 baseline) | 컨디션 | 0.69 → 0.75 |
-| 2차+ | 워치 HRV 결합 (WESAD 기반) | 스트레스 | 0.95 (실험실 기준) |
-
-가입 초기 v1 → 로컬 데이터 축적 후 v2로 전환. 워치 보유 시 HRV로 스트레스까지.
+| 1차 (현재) | v1 공통 (키·마우스) | 스트레스(업무 부하) | AUC 0.63 |
+| 2차 | v2 개인 맞춤 (개인 baseline) | 스트레스 | 0.69~0.75 |
+| 2차+ | 손가락 PPG 결합 (MAUS) | 생리 스트레스 | 0.71 |
 
 ---
 
 ## 데이터 출처
-- Koldijk et al. (2014). *The SWELL Knowledge Work Dataset for Stress and User Modeling Research*. ICMI '14.
-- Schmidt et al. (2018). *WESAD: A Multimodal Dataset for Wearable Stress and Affect Detection*. ICMI '18.
+- Koldijk et al. (2014). *The SWELL Knowledge Work Dataset*. ICMI '14.
+- MAUS: 손가락 PPG 스트레스 데이터셋 (2차 생체 층)
+
+> 점수 필드명은 모델/백엔드 기준 `stress_score`로 통일. 화면 표시 문구는 프론트에서 조정.

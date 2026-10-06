@@ -1,26 +1,22 @@
-# 데이터 (라이선스·용량상 저장소에 올리지 않음)
-*.xlsx
-*.xls
+# 수집 데이터 (개인정보 — 커밋 금지)
 *.csv
-*.pkl
-WESAD/
-SWELL/
-*.txt
-!requirements.txt
-
-# 파이썬
+pillymon_log*.csv
+raw/
+# SWELL 데이터셋 (라이선스)
+*.xlsx
+Behavioral-features*
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
 .venv/
 venv/
-
-# OS / 에디터
+# 환경·비밀
+.env
+service_account.json
+*.key
+*.pem
+# OS·에디터
 .DS_Store
-Thumbs.db
 .vscode/
 .idea/
-
-# 문서 바이너리(마크다운만 버전관리)
-*.docx
-*.pptx
