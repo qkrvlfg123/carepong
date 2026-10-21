@@ -7,7 +7,7 @@
 
 입력 CSV (검증셋 샘플 1행 = 1개):
   - true           : 실제 감정 라벨 (문자열; 예 "불안")
-  - 감정별 확률 6개 : 기쁨, 당황, 분노, 불안, 상처, 슬픔  (softmax 확률, 합≈1)
+  - 감정별 확률 6개 : 기쁨, 당황, 분노, 불안, 상처, 슬픔  (softmax 확률, 합≈1, 컬럼 순서 무관)
   (컬럼명이 다르면 아래 EMOTIONS 만 맞춰 주세요)
 
 실행:
@@ -19,7 +19,7 @@
   for text, label in valid_samples:              # 검증셋 (세션 단위로 분리된 것)
       enc = tokenizer(text, truncation=True, max_length=128, return_tensors="pt")
       p = F.softmax(model(**enc).logits, dim=-1)[0].tolist()
-      rows.append({"true": label, **{EMOTIONS[i]: p[i] for i in range(len(EMOTIONS))}})
+      rows.append({"true": label, **{model.config.id2label[i]: p[i] for i in range(len(p))}})
   pd.DataFrame(rows).to_csv("valid_predictions.csv", index=False)
 
 주의: 여기서 나오는 값은 '권장값'임. 출력 표를 직접 보고 최종 결정하세요.
@@ -29,7 +29,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-# config.json 의 id2label 순서와 같게 맞추세요
+# 순서 무관 — CSV 컬럼을 이름으로 매칭
 EMOTIONS = ["기쁨", "당황", "분노", "불안", "상처", "슬픔"]
 POSITIVE = {"기쁨"}
 NEGATIVE = {"분노", "불안", "상처", "슬픔", "당황"}
