@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-필리몽 — 실사용 GUI (하루 종일 켜두는 버전)
+케어퐁 — 실사용 GUI (하루 종일 켜두는 버전)
 · 논문 기반 16개 피처로 스트레스 지수 판정 (모델은 그대로, 안 건드림)
 · 타이밍 피처(오타 몰림·입력 리듬·Idle 지속)는 '저장만' (2차 활용용, 판정엔 미사용)
 · ESM 설계: 컴 켠 후 1h·4h·8h 정기 + 랜덤(총 6회) + 고부하 30분 지속 알람
@@ -8,8 +8,8 @@
 
 [준비]  pip install pynput pandas numpy pygetwindow  (sklearn/joblib 불필요!)
         같은 폴더에 stress_model.json
-[실행]  python pillymon.py            # 실사용(1분) ← 하루 종일 이걸로
-        python pillymon.py 20         # 테스트(20초, 빨리 확인용. 실수집은 쓰지 말 것)
+[실행]  python carepong.py            # 실사용(1분) ← 하루 종일 이걸로
+        python carepong.py 20         # 테스트(20초, 빨리 확인용. 실수집은 쓰지 말 것)
 [종료]  창 X. (저장은 1분마다 이미 됨)
 [프라이버시] 키 '내용' 저장 안 함. 종류별 개수와 '타이밍'만.
 """
@@ -25,7 +25,7 @@ if len(sys.argv)>1: WINDOW_SEC=int(sys.argv[1])
 # ── 테스터 식별 (사람 단위 검증·누수 방지의 필수 정보) ──
 # 같은 사람은 항상 같은 ID 사용(차수가 달라도). 차수만 숫자로 바꿔가며 참여.
 print("="*50)
-print(" 필리몽 데이터 수집 — 테스터 정보 입력")
+print(" 케어퐁 데이터 수집 — 테스터 정보 입력")
 print("="*50)
 import re as _re
 def _ask_id():
@@ -40,14 +40,14 @@ try:
 except EOFError:
     PERSON_ID="HY0000"; SESSION="1"
 PERSON_ID = "".join(ch for ch in PERSON_ID if ch.isalnum() or ch in "_-")  # 파일명 안전
-CSV_PATH = f"pillymon_{PERSON_ID}_s{SESSION}.csv"   # 사람·차수별 파일 분리
+CSV_PATH = f"carepong_{PERSON_ID}_s{SESSION}.csv"   # 사람·차수별 파일 분리
 print(f" → ID={PERSON_ID}, 차수={SESSION}, 저장파일={CSV_PATH}")
 print("="*50)
 
 # ── PPG 측정 주소 (이 버전은 QR 미사용 / 2차에서 사용) ──
 # QR에 서버 주소 + 본인 ID(PERSON_ID)를 실어, 키보드 데이터와 PPG 데이터가 같은 ID로 이어짐.
 import urllib.parse
-PPG_PAGE   = "https://<MEASURE_WEB_URL>/"
+PPG_PAGE   = "<MEASURE_WEB_URL>/"
 PPG_SERVER = "<PPG_SERVER_URL>"
 PPG_URL = PPG_PAGE + "?server=" + urllib.parse.quote(PPG_SERVER, safe="") + "&user=" + urllib.parse.quote(PERSON_ID)
 QR_IMG_PATH = None
@@ -248,7 +248,7 @@ random_gap    = _w(RANDOM_GAP_MIN)       # 랜덤 최소 간격(60분)
 stuck_wins    = _w(STUCK_HR*60)          # mild 후 정체 판정
 idle_reset    = _w(IDLE_RESET_HR*60)     # 4시간 자리비움
 
-root=tk.Tk(); root.title("PILLYMON"); root.geometry("360x510"); root.configure(bg="#0e3a4c")
+root=tk.Tk(); root.title("CAREPONG"); root.geometry("360x510"); root.configure(bg="#0e3a4c")
 # 평소엔 topmost 아님(다른 창에 가려짐), 질문 때만 앞으로
 root.attributes("-topmost", False)
 IDLE_ALPHA=0.4   # 평소 투명도(흐릿)
@@ -257,7 +257,7 @@ BASE_W, BASE_H = 360, 510
 BIG_W, BIG_H   = 430, 560     # QR 없는 팝업(O/X만)
 BIG_QR_H       = 700          # QR 포함 팝업
 root.attributes("-alpha", IDLE_ALPHA)   # 시작은 흐릿
-tk.Label(root,text="PILLYMON",font=("Arial",17,"bold"),fg="#5ee0cf",bg="#0e3a4c").pack(pady=(12,0))
+tk.Label(root,text="CAREPONG",font=("Arial",17,"bold"),fg="#5ee0cf",bg="#0e3a4c").pack(pady=(12,0))
 face=tk.Label(root,text="🙂",font=("Arial",52),bg="#0e3a4c"); face.pack()
 idx_lbl=tk.Label(root,text="--",font=("Arial",44,"bold"),fg="#fff",bg="#0e3a4c"); idx_lbl.pack()
 tk.Label(root,text="스트레스 지수 (0~100)",font=("Arial",9),fg="#9fe6da",bg="#0e3a4c").pack()

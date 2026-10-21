@@ -32,7 +32,7 @@ keyboard-mouse-1st-modeling/
 │   ├── model_v1.json           # 16피처 모델 (계수·표준화·isotonic·컷 50/63)
 │   └── validation_samples.json # 입력-기대출력 5건 (서버 검증·대조)
 ├── collector/
-│   ├── pillymon.py             # 1차 수집기 (키·마우스 1분 집계 + 자가보고)
+│   ├── carepong.py             # 1차 수집기 (키·마우스 1분 집계 + 자가보고)
 │   └── stress_model.json       # 판정용 (= model_v1.json)
 ├── notebooks/                  # 재현 가능한 학습·검증 노트북
 │   ├── 01_train_v1_model.ipynb       # v1 공통 → model_v1.json
@@ -60,7 +60,7 @@ r = predict({"SnKeyStrokes": 142, "SnChars": 110, "SnLeftClicked": 21, "SnMouseD
 ### 수집기 (1차 데이터 수집)
 ```bash
 pip install pynput pygetwindow numpy
-python collector/pillymon.py
+python collector/carepong.py
 ```
 > ⚠️ 수집기는 입력 **횟수·패턴만** 집계한다. 실제 입력 내용·비밀번호는 저장하지 않는다.
 > 보안 프로그램이 키 후킹을 키로거로 오인할 수 있으나, 입력 내용은 수집하지 않는다.

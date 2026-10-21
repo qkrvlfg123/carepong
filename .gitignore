@@ -1,6 +1,6 @@
 # 수집 데이터 (개인정보 — 커밋 금지)
 *.csv
-pillymon_log*.csv
+carepong_log*.csv
 raw/
 # SWELL 데이터셋 (라이선스)
 *.xlsx

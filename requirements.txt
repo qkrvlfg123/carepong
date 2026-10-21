@@ -1,5 +1,5 @@
 # 추론 (predict.py) — 표준 라이브러리만, 외부 패키지 불필요
-# 수집기 (collector/pillymon.py)
+# 수집기 (collector/carepong.py)
 pynput
 pygetwindow
 numpy
