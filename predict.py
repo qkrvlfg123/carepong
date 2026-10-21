@@ -1,0 +1,56 @@
+# -*- coding: utf-8 -*-
+"""
+KcELECTRA 감정분류 추론 (참고용)
+================================
+- 입력: 한국어 문장 1개
+- 출력: 최상위 감정 + 6종 감정별 확률
+- CPU에서 동작(별도 GPU 불필요). 모델은 '폴더' 형태(.pkl 아님).
+
+쓰는 법:
+    from predict import classify
+    classify("오늘 상사한테 깨져서 너무 속상해")
+    # -> {"emotion": "상처", "confidence": 0.78, "probs": {...6종...}}
+
+모델 폴더(MODEL_DIR) 안에 있어야 하는 파일:
+    config.json, model.safetensors(또는 pytorch_model.bin),
+    tokenizer.json / vocab.txt / tokenizer_config.json / special_tokens_map.json
+  (감정 라벨 순서는 config.json의 id2label에 들어 있음 — 따로 안 넘겨도 됨)
+"""
+
+import torch
+import torch.nn.functional as F
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
+# 모델 폴더 경로 (S3에서 받아 풀어둔 경로로 바꿔 주세요)
+MODEL_DIR = "./emotion_model"
+MAX_LEN = 128  # 학습 때와 동일하게 유지
+
+_tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
+_model = AutoModelForSequenceClassification.from_pretrained(MODEL_DIR)
+_model.eval()
+
+# 감정 라벨 매핑 (config.json에 저장되어 있음): {0: "기쁨", 1: "당황", ...}
+_id2label = _model.config.id2label
+
+
+@torch.no_grad()
+def classify(text: str) -> dict:
+    """문장 하나를 받아 감정 + 6종 확률을 돌려줌."""
+    if not text or not text.strip():
+        return {"emotion": None, "confidence": 0.0, "probs": {}}
+    enc = _tokenizer(
+        text, truncation=True, max_length=MAX_LEN, return_tensors="pt"
+    )
+    logits = _model(**enc).logits
+    probs = F.softmax(logits, dim=-1)[0]
+    top = int(probs.argmax())
+    return {
+        "emotion": _id2label[top],
+        "confidence": round(float(probs[top]), 4),
+        "probs": {_id2label[i]: round(float(probs[i]), 4) for i in range(len(_id2label))},
+    }
+
+
+if __name__ == "__main__":
+    for t in ["오늘 승진했어 너무 기뻐", "상사한테 깨져서 속상해", "회의가 또 잡혀서 막막해"]:
+        print(t, "->", classify(t))
