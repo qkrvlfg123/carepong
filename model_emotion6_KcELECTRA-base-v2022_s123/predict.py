@@ -7,7 +7,8 @@ CPU에서도 가볍게 동작. 백엔드/서빙 쪽에서 이 함수를 import �
     from predict import EmotionClassifier
     clf = EmotionClassifier("./model_emotion6_KcELECTRA-base-v2022_s123")
     print(clf.predict("회의가 또 잡혔어 진짜 지친다"))
-    # → {'emotion': '슬픔', 'confidence': 0.82, 'all_probs': {...}}
+    # → {'emotion': '분노', 'confidence': 0.6916,
+    #    'all_probs': {'분노': 0.6916, '기쁨': 0.0016, '불안': 0.1603, '슬픔': 0.0782, '당황': 0.0576, '상처': 0.0106}}
 """
 import torch
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
