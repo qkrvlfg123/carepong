@@ -9,7 +9,8 @@ KcELECTRA 감정분류 추론 (참고용)
 쓰는 법:
     from predict import classify
     classify("오늘 상사한테 깨져서 너무 속상해")
-    # -> {"emotion": "상처", "confidence": 0.78, "probs": {...6종...}}
+    # -> {"emotion": "슬픔", "confidence": 0.6274,
+    #     "probs": {"분노": 0.1538, "기쁨": 0.0018, "불안": 0.0396, "슬픔": 0.6274, "당황": 0.0358, "상처": 0.1415}}
 
 모델 폴더(MODEL_DIR) 안에 있어야 하는 파일:
     config.json, model.safetensors(또는 pytorch_model.bin),
