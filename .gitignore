@@ -1,0 +1,32 @@
+# 모델 가중치
+*.safetensors
+*.pkl
+*.bin
+*.pt
+optimizer.pt
+scheduler.pt
+rng_state*
+
+# 체크포인트 / 배포용 모델 (S3로 배포)
+checkpoint-*/
+emotion_model/
+
+# AI허브 원본 데이터
+018.감성대화/
+018.감성대화말뭉치/
+046.공감형 대화/
+
+# 대용량 결과 / 압축
+predictions_*.csv
+*.zip
+
+# 키 / 환경변수
+.env
+.env.*
+*.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
