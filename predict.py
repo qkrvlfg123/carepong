@@ -30,7 +30,8 @@ _tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
 _model = AutoModelForSequenceClassification.from_pretrained(MODEL_DIR)
 _model.eval()
 
-# 감정 라벨 매핑 (config.json에 저장되어 있음): {0: "기쁨", 1: "당황", ...}
+# 감정 라벨 매핑 (config.json에 저장되어 있음): {0: "분노", 1: "기쁨", 2: "불안", 3: "슬픔", 4: "당황", 5: "상처"}
+# 라벨 순서의 실제 기준은 config.json의 id2label
 _id2label = _model.config.id2label
 
 
