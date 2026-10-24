@@ -50,7 +50,7 @@ S3_PREFIX = "raw/ppg-waveforms"
 ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "<MEASURE_WEB_URL>").strip().rstrip("/")
 
 # ── 입력 검증 (측정웹과 같은 ID 규칙 · 메모리 폭주 방지) ──
-ID_RE = re.compile(r"[A-Z]{1,4}[0-9]{4}")    # 이니셜 영문 1~4 + 숫자 4 (예: HY1234)
+ID_RE = re.compile(r"CP-[0-9A-F]{8}")        # CarePong 회원번호: CP- + 16진수 대문자 8자리 (앱이 randomBytes(4) 발급, 예: CP-0A1B2C3D)
 FPS_MIN, FPS_MAX = 10.0, 120.0
 MAX_SAMPLES = 3600                           # 30fps × 120초
 
@@ -163,7 +163,7 @@ def measure():
     # ID: 고쳐 쓰지 않고 검증만 (DB·S3 키가 항상 같은 값)
     user_id = data.get("user_id")
     if not isinstance(user_id, str) or not ID_RE.fullmatch(user_id):
-        return _bad("user_id 형식: 영문 대문자 1~4 + 숫자 4 (예: HY1234)")
+        return _bad("user_id 형식: CP- + 16진수 대문자 8자리 (예: CP-0A1B2C3D)")
     fps = data.get("fps", 30)
     if isinstance(fps, bool) or not isinstance(fps, (int, float)) or not (FPS_MIN <= fps <= FPS_MAX):
         return _bad(f"fps는 {FPS_MIN:g}~{FPS_MAX:g} 사이 숫자")

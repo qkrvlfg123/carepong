@@ -108,8 +108,8 @@
   <!-- 설정 (서버 주소·이름) -->
   <div class="card" id="cfgCard" style="padding:14px">
     <div style="font-size:14px;color:var(--ink);font-weight:700;margin-bottom:6px">본인 ID 입력</div>
-    <div style="font-size:12px;color:var(--mut);margin-bottom:8px">키보드 kit과 같은 ID · 이니셜+숫자4자리 (예: HY7367)</div>
-    <input id="userId" placeholder="예: HY7367" autocapitalize="characters" autocomplete="off"
+    <div style="font-size:12px;color:var(--mut);margin-bottom:8px">CarePong 앱의 회원번호 · CP-영숫자8자리 (예: CP-0A1B2C3D)</div>
+    <input id="userId" placeholder="예: CP-0A1B2C3D" autocapitalize="characters" autocomplete="off"
       style="width:100%;padding:14px;border-radius:10px;border:0;background:#0b1018;color:var(--ink);font-size:17px;font-weight:700;letter-spacing:1px">
     <div id="idHint" class="small" style="text-align:left;margin-top:6px;min-height:16px"></div>
     <details id="srvBox" style="margin-top:6px;display:none">
@@ -167,15 +167,15 @@ const $=id=>document.getElementById(id);
 const cam=$('cam'), waveC=$('wave'), wctx=waveC.getContext('2d');
 const ring=$('ring'), tapZone=$('tapZone');
 
-// ── ID 형식 검사: 이니셜(영문 1~4자) + 숫자 4자리 (예: HY7367) ──
-function validId(v){ return /^[A-Za-z]{1,4}[0-9]{4}$/.test((v||'').trim().toUpperCase()); }
+// ── ID 형식 검사: CarePong 회원번호 CP- + 16진수 8자리 (예: CP-0A1B2C3D, 앱이 randomBytes(4)로 발급) ──
+function validId(v){ return /^CP-[0-9A-F]{8}$/.test((v||'').trim().toUpperCase()); }
 
 // ── 시작 ──
 async function start(){
   const id=($('userId').value||'').trim().toUpperCase();
   $('userId').value=id;
   if(!validId(id)){
-    $('idHint').innerHTML='<span style="color:var(--red)">이니셜+숫자4자리로 입력하세요. 예: HY7367 (뒤 숫자는 전화번호 뒷자리)</span>';
+    $('idHint').innerHTML='<span style="color:var(--red)">CarePong 앱의 회원번호를 입력하세요. 예: CP-0A1B2C3D</span>';
     $('userId').focus(); return;
   }
   if(!confirm('ID: '+id+'\n이 ID로 측정·저장할까요?')) return;
@@ -507,7 +507,7 @@ window.addEventListener('load', ()=>{ if($('serverUrl').value) pingServer(); });
 // ── 측정 시작 (자가보고는 kit이 QR에 실어 보냄 → 여기선 순수 측정만) ──
 function beginMeasure(){
   if(!validId(($('userId').value||'').trim())){
-    $('idHint').innerHTML='<span style="color:var(--red)">이니셜+숫자4자리로 입력하세요. 예: HY7367</span>'; return;
+    $('idHint').innerHTML='<span style="color:var(--red)">CarePong 앱의 회원번호를 입력하세요. 예: CP-0A1B2C3D</span>'; return;
   }
   unlockAudio();                                        // 버튼 터치 순간에 오디오 깨우기(iOS)
   start();

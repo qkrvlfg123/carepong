@@ -19,7 +19,7 @@
 
 ```json
 {
-  "user_id": "HY1234",        // 필수. 1차 키보드와 동일 ID (조인 키)
+  "user_id": "CP-0A1B2C3D",   // 필수. CarePong 회원번호 = 1차 키보드와 동일 ID (조인 키)
   "fps": 30,                   // 필수. 측정 프레임레이트
   "waveform": [ ... ],         // 필수. 프레임별 평균 밝기 시계열 (60초 ≈ 1800점)
   "trigger": "overload",       // 선택. manual | overload | morning
@@ -28,7 +28,7 @@
   "attempt": 1                 // 선택. 재측정 회차
 }
 ```
-- 서버 검증(`server_rds.py`): `user_id`=영문 대문자 1~4 + 숫자 4, `fps` 10~120, `waveform` 숫자 1~3600개, 요청 1MB 이하. 안 맞으면 저장 없이 **400** `{status:"invalid", message}` (1MB 초과는 413).
+- 서버 검증(`server_rds.py`): `user_id`=`CP-` + 16진수 대문자 8자리(`^CP-[0-9A-F]{8}$`, CarePong 앱이 무작위 발급·개인정보 아님), `fps` 10~120, `waveform` 숫자 1~3600개, 요청 1MB 이하. 안 맞으면 저장 없이 **400** `{status:"invalid", message}` (1MB 초과는 413).
 
 ---
 
