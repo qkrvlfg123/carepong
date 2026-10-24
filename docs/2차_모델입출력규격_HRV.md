@@ -28,6 +28,7 @@
   "attempt": 1                 // 선택. 재측정 회차
 }
 ```
+- 서버 검증(`server_rds.py`): `user_id`=영문 대문자 1~4 + 숫자 4, `fps` 10~120, `waveform` 숫자 1~3600개, 요청 1MB 이하. 안 맞으면 저장 없이 **400** `{status:"invalid", message}` (1MB 초과는 413).
 
 ---
 
@@ -131,6 +132,7 @@ s3://<S3_BUCKET>/
 - [ ] S3 `raw/ppg-waveforms/` prefix에 원파형 put → `s3_key` 기록 — 코드 준비됨: `server/server_rds.py`
 - [ ] `server_sheet.py` 저장부: 구글시트(HRV 5개) → **RDS insert(HRV 전체+품질) + S3 put** — 코드 준비됨: `server/server_rds.py` (실제 AWS 미연결, 가짜 DB·S3로만 검증)
 - [ ] 환경변수: `DB_*`, `PPG_S3_BUCKET=<S3_BUCKET>`
+- [ ] **(실서비스 전 필수) 토큰 서명 인증** — 현재 `user_id`를 요청 본문에서 그대로 받음(내부 테스터 단계라 보류, CORS만 측정웹 주소로 제한). kit(QR에 서명 토큰 추가)·측정웹(토큰 전달)·서버(서명·만료 검증 후 토큰의 `user_id` 사용) **3곳 동시 변경** 필요
 - [ ] (2차) 개인 기준선 RDS 조회 → `judge_stress` 주입 (현재 콜드스타트만)
 
 > 1차(16피처 키보드)·2차(HRV)가 `user_id`로 묶여 사후 융합 분석 가능. 등급은 저/관찰/고로 통일.

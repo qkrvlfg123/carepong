@@ -83,6 +83,11 @@ MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에�
 
 상세(입출력 JSON, 컬럼 타입, 백엔드 작업 목록): [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md)
 
+> 🔒 **실서비스 전 필수 TODO — 토큰 서명 인증.** 지금 `/measure`는 요청의 `user_id`를 그대로 믿는다(내부 테스터 단계라 보류). CORS 제한은 브라우저 요청만 막고 curl 등 직접 호출은 못 막으므로, 서버 주소만 알면 남의 ID로 가짜 측정을 써 넣을 수 있다. 실서비스 전에 **3곳을 함께** 바꿀 것:
+> 1. **kit** `pillymon.py`: QR 생성 시 서버 비밀키로 서명한 토큰(`user_id` + 만료시각)을 `&token=`으로 추가
+> 2. **측정웹** `index.html`: URL의 `token`을 읽어 `/measure` 요청에 그대로 전달
+> 3. **서버** `server_rds.py`: 토큰 서명·만료를 검증하고, 본문 `user_id` 대신 토큰 안의 `user_id`만 사용(불일치·무토큰은 401)
+
 ### 배포 순서
 
 1. **`.env` 채우기** — `server/.env.example`을 `server/.env`로 복사해 `DB_HOST/PORT/NAME/USER/PASSWORD`, `PPG_S3_BUCKET` 입력. EC2면 AWS 키 대신 IAM 역할(`s3:PutObject`)을 붙인다. `.env`는 `.gitignore`에 있어 커밋되지 않음.

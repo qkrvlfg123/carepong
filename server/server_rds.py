@@ -14,6 +14,7 @@ server_sheet.py와 계산·판정은 같고, 저장만 다르다.
 [환경변수]
   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD : RDS(PostgreSQL) 접속
   PPG_S3_BUCKET : 원파형 버킷 (예: <S3_BUCKET>)
+  ALLOWED_ORIGIN: CORS 허용 측정웹 주소 (기본 <MEASURE_WEB_URL>)
   AWS 자격증명  : EC2 IAM 역할 권장. 로컬이면 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_DEFAULT_REGION
   PORT          : 기본 5000
 
@@ -46,6 +47,12 @@ DB_CONF = {k: os.environ.get(f"DB_{k.upper()}", "").strip()
            for k in ("host", "port", "name", "user", "password")}
 S3_BUCKET = os.environ.get("PPG_S3_BUCKET", "").strip()
 S3_PREFIX = "raw/ppg-waveforms"
+ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "<MEASURE_WEB_URL>").strip().rstrip("/")
+
+# ── 입력 검증 (측정웹과 같은 ID 규칙 · 메모리 폭주 방지) ──
+ID_RE = re.compile(r"[A-Z]{1,4}[0-9]{4}")    # 이니셜 영문 1~4 + 숫자 4 (예: HY1234)
+FPS_MIN, FPS_MAX = 10.0, 120.0
+MAX_SAMPLES = 3600                           # 30fps × 120초
 
 COLUMNS = ["id", "user_id", "timestamp", "trigger", "self_ox", "self_level", "attempt",
            "mean_hr", "rmssd", "sdnn", "pnn50", "mean_rr", "sd1", "sd2",
@@ -105,12 +112,16 @@ def _ox(v):
 
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024   # 요청 1MB 초과 → 413
+# CORS: 측정웹 주소만 허용 (브라우저 요청만 막음 — 직접 호출 차단은 토큰 인증 TODO, README 참고)
 try:
-    from flask_cors import CORS; CORS(app)
+    from flask_cors import CORS; CORS(app, origins=[ALLOWED_ORIGIN])
 except Exception:
     @app.after_request
     def _cors(resp):
-        resp.headers["Access-Control-Allow-Origin"] = "*"
+        if request.headers.get("Origin", "").rstrip("/") != ALLOWED_ORIGIN:
+            return resp
+        resp.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
         resp.headers["Access-Control-Allow-Headers"] = "Content-Type,ngrok-skip-browser-warning"
         resp.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
         return resp
@@ -121,6 +132,10 @@ def _grade(score):
     if score >= BAND_HIGH: return "고"      # 확실한 고 (개입)
     if score >= BAND_LOW:  return "관찰"     # 회색지대 (개입 보류·관찰만)
     return "저"                              # 확실한 저
+
+
+def _bad(msg):
+    return jsonify({"status": "invalid", "message": msg}), 400
 
 
 @app.route("/")
@@ -135,17 +150,29 @@ def health():
         conn = _db_connect()
         if conn is not None:
             conn.close(); out["db"] = True
-    except Exception as e:
-        out["db_error"] = str(e)
+    except Exception:
+        app.logger.exception("health: DB 연결 실패")    # 원문은 로그에만
     return jsonify(out)
 
 
 @app.route("/measure", methods=["POST"])
 def measure():
-    data = request.get_json(force=True)
-    wave = np.asarray(data.get("waveform", []), dtype=float)
-    fps = float(data.get("fps", 30))
-    user_id = str(data.get("user_id", "anon"))[:64]
+    data = request.get_json(force=True, silent=True)
+    if not isinstance(data, dict):
+        return _bad("JSON 본문이 필요합니다")
+    # ID: 고쳐 쓰지 않고 검증만 (DB·S3 키가 항상 같은 값)
+    user_id = data.get("user_id")
+    if not isinstance(user_id, str) or not ID_RE.fullmatch(user_id):
+        return _bad("user_id 형식: 영문 대문자 1~4 + 숫자 4 (예: HY1234)")
+    fps = data.get("fps", 30)
+    if isinstance(fps, bool) or not isinstance(fps, (int, float)) or not (FPS_MIN <= fps <= FPS_MAX):
+        return _bad(f"fps는 {FPS_MIN:g}~{FPS_MAX:g} 사이 숫자")
+    fps = float(fps)
+    wv = data.get("waveform")
+    if (not isinstance(wv, list) or not (1 <= len(wv) <= MAX_SAMPLES)
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in wv)):
+        return _bad(f"waveform은 숫자 1~{MAX_SAMPLES}개 배열")
+    wave = np.asarray(wv, dtype=float)
     trigger = str(data.get("trigger", "manual"))[:16]
     calm = data.get("personal_calm_hrv")
     # 자가보고(측정 전 O/X·1~5)·재측정 횟수
@@ -161,24 +188,26 @@ def measure():
     out = {"id": mid}
 
     # 원파형 → S3 (계산 전에 먼저 보관. 실패해도 측정은 계속)
-    safe_uid = re.sub(r"[^A-Za-z0-9_-]", "", user_id) or "anon"
-    key = f"{S3_PREFIX}/{safe_uid}/{mid}.json"
+    key = f"{S3_PREFIX}/{user_id}/{mid}.json"
     try:
         if _put_waveform(key, {"waveform": wave.tolist(), "fps": fps, "user_id": user_id,
                                "measurement_id": mid, "timestamp": ts.isoformat(timespec="seconds")}):
             row["s3_key"] = key
-    except Exception as e:
-        out["s3_error"] = str(e)
+    except Exception:
+        app.logger.exception("S3 put 실패 id=%s", mid)
+        out["s3_error"] = True
 
     try:
         res = pp.process_ppg(wave, fps)
     except Exception as e:
-        row["status"] = f"error:{e}"
+        row["status"] = f"error:{e}"                    # DB status 컬럼엔 원문 유지
+        app.logger.exception("process_ppg 실패 id=%s", mid)
         try:
             _insert_row(row)
-        except Exception as e2:
-            out["db_error"] = str(e2)
-        return jsonify({"status": "error", "message": str(e), **out}), 200
+        except Exception:
+            app.logger.exception("RDS insert 실패 id=%s", mid)
+            out["db_error"] = True
+        return jsonify({"status": "error", "message": "측정 처리 중 오류 — 다시 측정해 주세요", **out}), 200
 
     row["status"] = res["status"]
     out["status"] = res["status"]
@@ -201,15 +230,17 @@ def measure():
                            used_reference=j["used_reference"], model_version=j["model_version"])
                 out.update(score=j["score"], verdict=j["verdict"], grade=_grade(j["score"]),
                            used_reference=j["used_reference"])
-            except Exception as e:
-                out["model_error"] = str(e)
+            except Exception:
+                app.logger.exception("judge_stress 실패 id=%s", mid)
+                out["model_error"] = True
     else:
         out["action"] = "재측정 요청"
 
     try:
         _insert_row(row)
-    except Exception as e:
-        out["db_error"] = str(e)
+    except Exception:
+        app.logger.exception("RDS insert 실패 id=%s", mid)
+        out["db_error"] = True
     return jsonify(out), 200
 
 
@@ -220,6 +251,7 @@ if __name__ == "__main__":
     print(f"  · 모델 로드: {'O' if HAVE_MODEL else 'X'}")
     print(f"  · RDS: {DB_CONF['host'] or 'X (DB_HOST 환경변수 없음)'}")
     print(f"  · S3 : {S3_BUCKET or 'X (PPG_S3_BUCKET 환경변수 없음)'}")
+    print(f"  · CORS 허용: {ALLOWED_ORIGIN}")
     print(f"  · 포트: {port}")
     print("=" * 56)
     app.run(host="0.0.0.0", port=port, debug=False)
