@@ -10,7 +10,7 @@
 | `model/` | 신호처리(`ppg_pipeline.py`), 판정(`stress_judge.py`), 번들 생성(`maus_build_v5.py`), 서빙 모델 `ppg_stress_base_maus_60s.pkl` |
 | `eval/` | ablation·CI, 쌍대조, 3클래스 검증, 관찰구간 스크립트와 결과 csv(기준값) |
 | `server/` | 서버(`server_sheet.py`, `Procfile`)와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
-| `docs/` | v5 보고서 |
+| `docs/` | v5 보고서, 2차 입출력·저장 규격(`2차_모델입출력규격_HRV.md`) |
 
 ## 환경
 
@@ -69,6 +69,19 @@ export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONP
 ## 데이터
 
 MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에서 직접 받을 것). 결과 csv(`data/maus_our_60s.csv`, `maus_hrv_60s.csv`)가 들어 있으므로 2단계(학습) 이후는 원본 없이 재현된다.
+
+## 배포·저장 (2차)
+
+| 구성 | 내용 |
+|---|---|
+| 측정웹 / QR | `server/index.html` 그대로. Vercel 프로젝트 이름 → `carepong-ppg`. QR의 `server=` 파라미터를 새 AWS 서버 주소로 재생성 |
+| 서빙 | `model/`의 `ppg_stress_base_maus_60s.pkl` + `ppg_pipeline.py` + `stress_judge.py`를 서버에 두고 `POST /measure` (원파형 → HRV → 판정) |
+| 저장 — RDS | 새 테이블 `ppg_measure` (1분 측정당 1행): HRV 12종 + 품질지표(SQI·박동 수·아티팩트 비율) + 판정 + `s3_key`. 1차 키보드 테이블과 `user_id`로 조인 |
+| 저장 — S3 | 원파형 `s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json` |
+
+> ⚠️ **AWS 전환 시 코드 수정 필요** — `server/index.html`의 `DEFAULT_SERVER`와 `okServer`(허용 서버 목록)는 현재 Render 주소(`<PPG_SERVER_URL>`)만 받는다. QR의 `server=`만 바꾸면 동작하지 않으므로, AWS 서버 주소가 정해지면 이 두 곳도 새 주소로 바꿀 것. (주소 미정이라 지금 코드는 그대로 둠)
+
+상세(입출력 JSON, 컬럼 타입, 백엔드 작업 목록): [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md)
 
 ## 한계
 
