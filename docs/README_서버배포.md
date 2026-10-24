@@ -111,7 +111,7 @@ POST /measure
   "verdict": "confirm", "used_reference": "coldstart" }
 ```
 
-- `grade`: 저(<38.5) / 관찰(38.5~65.7) / 고(≥65.7) → 화면: 여유 / 확인 필요 / 주의
+- `grade`: 저(<38.5) / 관찰(38.5~65.7) / 고(≥65.7) → 화면 표시: 여유로워요 / 살짝 긴장했을 수 있어요 / 주의가 필요해요 (API 값은 저/관찰/고 그대로)
 - 품질 미달: `{"status": "low_quality" | "insufficient_beats", "id", "action": "재측정 요청"}`
 - 처리 오류: `{"status": "error", "id", "message": "측정 처리 중 오류 — 다시 측정해 주세요"}`
 - 입력 검증 실패(저장 안 함): **400** `{"status": "invalid", "message"}` — `user_id`는 `^CP-[0-9A-F]{8}$`, `fps` 10~120, `waveform` 숫자 1~3600개. 1MB 초과는 **413**.
