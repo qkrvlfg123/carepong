@@ -9,8 +9,8 @@
 | `data/` | MAUS raw → HRV 창 csv (`maus_reprocess.py` → `maus_our_*s.csv`, `maus_merge_nback.py` → `maus_hrv_*s.csv`) |
 | `model/` | 신호처리(`ppg_pipeline.py`), 판정(`stress_judge.py`), 번들 생성(`maus_build_v5.py`), 서빙 모델 `ppg_stress_base_maus_60s.pkl` |
 | `eval/` | ablation·CI, 쌍대조, 3클래스 검증, 관찰구간 스크립트와 결과 csv(기준값) |
-| `server/` | 서버 — 2차 AWS용 `server_rds.py`(RDS+S3)·`ppg_measure.sql`·`.env.example`, 1차 Render용 `server_sheet.py`(구글시트)·`Procfile` — 와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
-| `docs/` | v5 보고서, 2차 입출력·저장 규격(`2차_모델입출력규격_HRV.md`) |
+| `server/` | 서버 — 2차 AWS용 `server_rds.py`(FastAPI, RDS+S3)·`deploy.sh`·`package_model.py`·`requirements-serve.txt`·`ppg_measure.sql`·`.env.example`, 1차 Render용 `server_sheet.py`(구글시트)·`Procfile` — 와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
+| `docs/` | v5 보고서, 2차 입출력·저장 규격(`2차_모델입출력규격_HRV.md`), 서버 배포 설명서(`README_서버배포.md`) |
 
 ## 환경
 
@@ -90,10 +90,12 @@ MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에�
 
 ### 배포 순서
 
-1. **`.env` 채우기** — `server/.env.example`을 `server/.env`로 복사해 `DB_HOST/PORT/NAME/USER/PASSWORD`, `PPG_S3_BUCKET` 입력. EC2면 AWS 키 대신 IAM 역할(`s3:PutObject`)을 붙인다. `.env`는 `.gitignore`에 있어 커밋되지 않음.
-2. **`server/ppg_measure.sql`을 RDS(PostgreSQL)에 실행** — 예: `psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql`
-3. **`pip install -r requirements.txt`** (저장소 루트 파일. `psycopg2-binary`·`boto3`·`python-dotenv` 포함)
-4. **`python server_rds.py`** — `server/`에 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·`ppg_stress_base_maus_60s.pkl`을 복사한 뒤 `server/`에서 실행. 상시 운영은 `gunicorn -b 0.0.0.0:5000 server_rds:app`. `GET /health`에서 `model_loaded`·`db`·`s3_bucket`이 모두 true인지 확인.
+공감챗봇과 같은 구조(모델 패키지는 S3 `models/` → EC2가 받아 FastAPI로 서빙). 상세·권한: [`docs/README_서버배포.md`](docs/README_서버배포.md)
+
+1. **패키지 만들어 S3 `models/`에 올리기** — `python server/package_model.py` → `aws s3 cp dist/carepong_ppg_hrv_v5_<날짜>.zip s3://<S3_BUCKET>/models/` (pkl·pipeline·judge·server·requirements-serve·sql·.env.example)
+2. **`server/ppg_measure.sql`을 RDS(PostgreSQL)에 실행** (처음 한 번) — 예: `psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql`
+3. **EC2에서 `bash deploy.sh`** — 맨 위 `S3_MODEL_URI`·`PORT`만 바꿈. S3에서 받기 → 풀기 → venv에 `requirements-serve.txt` 설치 → `uvicorn server_rds:app` 자동. 처음엔 `~/carepong-ppg/.env`를 만들고 멈추므로 `DB_*`·`PPG_S3_BUCKET`·`ALLOWED_ORIGIN`을 채우고 다시 실행(`.env`는 git에 안 올라감). 필요 권한: S3 GetObject·PutObject + RDS 접근, Python 3.11+.
+4. **확인** — `curl localhost:8002/health`에서 `model_loaded`·`db`·`s3_bucket`이 모두 true
 5. **주소 3곳 교체** (AWS 서버 주소 확정 후) — kit 2곳 + 측정웹 1곳
    - kit `pillymon.py`: ① `PPG_PAGE` → 새 Vercel 주소(`carepong-ppg`) ② `PPG_SERVER` → AWS 서버 주소 (+ 최신 kit은 `QR_TYPES = ()`라 QR이 꺼져 있으니 다시 켤 것)
    - `server/index.html`: ③ `DEFAULT_SERVER` → AWS 서버 주소. `okServer`는 `DEFAULT_SERVER`와 같은지만 비교하므로 자동으로 따라감(수정 불필요). 교체 후 새 주소로 동작하는지 확인

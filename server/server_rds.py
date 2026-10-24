@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-server_rds.py — 손가락 PPG 수집·판정 서버 (RDS + S3 저장 · AWS 배포용)
-======================================================================
+server_rds.py — 손가락 PPG 수집·판정 서버 (FastAPI · RDS + S3 저장 · AWS 배포용)
+=============================================================================
+- POST /measure : 원파형 → HRV → 판정(저/관찰/고) → RDS·S3 저장
+- GET  /health  : 모델·DB·S3 설정 상태
+- GET  /docs    : Swagger UI (자동 생성)
 server_sheet.py와 계산·판정은 같고, 저장만 다르다.
   · 원파형 → S3  raw/ppg-waveforms/<user_id>/<measurement_id>.json  (process_ppg 전에 put)
   · 결과 1행 → RDS(PostgreSQL) ppg_measure  (HRV 12종 + 품질지표 + 판정 + s3_key)
@@ -16,16 +19,19 @@ server_sheet.py와 계산·판정은 같고, 저장만 다르다.
   PPG_S3_BUCKET : 원파형 버킷 (예: <S3_BUCKET>)
   ALLOWED_ORIGIN: CORS 허용 측정웹 주소 (기본 <MEASURE_WEB_URL>)
   AWS 자격증명  : EC2 IAM 역할 권장. 로컬이면 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_DEFAULT_REGION
-  PORT          : 기본 5000
+  PORT          : 기본 8002 (python server_rds.py 로 띄울 때만. uvicorn은 --port)
 
 [실행]
-  pip install -r requirements.txt
-  python server_rds.py
+  pip install -r requirements-serve.txt
+  uvicorn server_rds:app --host 0.0.0.0 --port 8002     (EC2에선 deploy.sh가 자동)
 """
-import os, re, json, math, uuid
+import os, re, json, math, uuid, logging
 from datetime import datetime
 import numpy as np
-from flask import Flask, request, jsonify
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
 
 try:
     from dotenv import load_dotenv; load_dotenv()      # 같은 폴더 .env → 환경변수
@@ -53,6 +59,9 @@ ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "<MEASURE_WEB_URL>").strip().r
 ID_RE = re.compile(r"CP-[0-9A-F]{8}")        # CarePong 회원번호: CP- + 16진수 대문자 8자리 (앱이 randomBytes(4) 발급, 예: CP-0A1B2C3D)
 FPS_MIN, FPS_MAX = 10.0, 120.0
 MAX_SAMPLES = 3600                           # 30fps × 120초
+MAX_BODY = 1 * 1024 * 1024                   # 요청 1MB 초과 → 413
+
+log = logging.getLogger("server_rds")
 
 COLUMNS = ["id", "user_id", "timestamp", "trigger", "self_ox", "self_level", "attempt",
            "mean_hr", "rmssd", "sdnn", "pnn50", "mean_rr", "sd1", "sd2",
@@ -77,7 +86,7 @@ def _db_connect():
 def _insert_row(row: dict):
     conn = _db_connect()
     if conn is None:
-        print("[경고] DB_HOST 미설정 — RDS 저장 건너뜀"); return False
+        log.warning("DB_HOST 미설정 — RDS 저장 건너뜀"); return False
     try:
         with conn, conn.cursor() as cur:                 # with conn → 성공 시 commit, 예외 시 rollback
             cur.execute(INSERT_SQL, [row.get(c) for c in COLUMNS])
@@ -89,7 +98,7 @@ _s3 = None
 def _put_waveform(key: str, body: dict):
     global _s3
     if not S3_BUCKET:
-        print("[경고] PPG_S3_BUCKET 미설정 — 원파형 저장 건너뜀"); return False
+        log.warning("PPG_S3_BUCKET 미설정 — 원파형 저장 건너뜀"); return False
     if _s3 is None:
         import boto3
         _s3 = boto3.client("s3")
@@ -111,20 +120,10 @@ def _ox(v):
     return None
 
 
-app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024   # 요청 1MB 초과 → 413
+app = FastAPI(title="CarePong PPG(HRV) Stress Server", version="v5")
 # CORS: 측정웹 주소만 허용 (브라우저 요청만 막음 — 직접 호출 차단은 토큰 인증 TODO, README 참고)
-try:
-    from flask_cors import CORS; CORS(app, origins=[ALLOWED_ORIGIN])
-except Exception:
-    @app.after_request
-    def _cors(resp):
-        if request.headers.get("Origin", "").rstrip("/") != ALLOWED_ORIGIN:
-            return resp
-        resp.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
-        resp.headers["Access-Control-Allow-Headers"] = "Content-Type,ngrok-skip-browser-warning"
-        resp.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
-        return resp
+app.add_middleware(CORSMiddleware, allow_origins=[ALLOWED_ORIGIN], allow_methods=["GET", "POST"],
+                   allow_headers=["Content-Type", "ngrok-skip-browser-warning"])
 
 
 BAND_LOW, BAND_HIGH = 38.5, 65.7   # v5, SENS/SPEC 0.85, 데이터 산출
@@ -135,15 +134,15 @@ def _grade(score):
 
 
 def _bad(msg):
-    return jsonify({"status": "invalid", "message": msg}), 400
+    return JSONResponse({"status": "invalid", "message": msg}, status_code=400)
 
 
-@app.route("/")
+@app.get("/", response_class=PlainTextResponse)
 def home():
     return "PPG 수집 서버 작동 중 (RDS·S3 저장). POST /measure 로 파형을 보내세요."
 
 
-@app.route("/health")
+@app.get("/health")
 def health():
     out = {"ok": True, "model_loaded": HAVE_MODEL, "s3_bucket": bool(S3_BUCKET), "db": False}
     try:
@@ -151,13 +150,36 @@ def health():
         if conn is not None:
             conn.close(); out["db"] = True
     except Exception:
-        app.logger.exception("health: DB 연결 실패")    # 원문은 로그에만
-    return jsonify(out)
+        log.exception("health: DB 연결 실패")          # 원문은 로그에만
+    return out
 
 
-@app.route("/measure", methods=["POST"])
-def measure():
-    data = request.get_json(force=True, silent=True)
+async def _read_body(request: Request):
+    """본문을 1MB까지만 읽음. 넘으면 None."""
+    if int(request.headers.get("content-length") or 0) > MAX_BODY:
+        return None
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > MAX_BODY:
+            return None
+    return bytes(buf)
+
+
+@app.post("/measure")
+async def measure(request: Request):
+    body = await _read_body(request)
+    if body is None:
+        return JSONResponse({"status": "invalid", "message": "요청이 1MB를 넘습니다"}, status_code=413)
+    try:
+        data = json.loads(body)
+    except Exception:
+        data = None
+    # 계산(필터·피크검출)과 RDS·S3 저장은 블로킹이라 스레드풀에서
+    return await run_in_threadpool(_measure, data)
+
+
+def _measure(data):
     if not isinstance(data, dict):
         return _bad("JSON 본문이 필요합니다")
     # ID: 고쳐 쓰지 않고 검증만 (DB·S3 키가 항상 같은 값)
@@ -194,20 +216,20 @@ def measure():
                                "measurement_id": mid, "timestamp": ts.isoformat(timespec="seconds")}):
             row["s3_key"] = key
     except Exception:
-        app.logger.exception("S3 put 실패 id=%s", mid)
+        log.exception("S3 put 실패 id=%s", mid)
         out["s3_error"] = True
 
     try:
         res = pp.process_ppg(wave, fps)
     except Exception as e:
         row["status"] = f"error:{e}"                    # DB status 컬럼엔 원문 유지
-        app.logger.exception("process_ppg 실패 id=%s", mid)
+        log.exception("process_ppg 실패 id=%s", mid)
         try:
             _insert_row(row)
         except Exception:
-            app.logger.exception("RDS insert 실패 id=%s", mid)
+            log.exception("RDS insert 실패 id=%s", mid)
             out["db_error"] = True
-        return jsonify({"status": "error", "message": "측정 처리 중 오류 — 다시 측정해 주세요", **out}), 200
+        return {"status": "error", "message": "측정 처리 중 오류 — 다시 측정해 주세요", **out}
 
     row["status"] = res["status"]
     out["status"] = res["status"]
@@ -231,7 +253,7 @@ def measure():
                 out.update(score=j["score"], verdict=j["verdict"], grade=_grade(j["score"]),
                            used_reference=j["used_reference"])
             except Exception:
-                app.logger.exception("judge_stress 실패 id=%s", mid)
+                log.exception("judge_stress 실패 id=%s", mid)
                 out["model_error"] = True
     else:
         out["action"] = "재측정 요청"
@@ -239,13 +261,14 @@ def measure():
     try:
         _insert_row(row)
     except Exception:
-        app.logger.exception("RDS insert 실패 id=%s", mid)
+        log.exception("RDS insert 실패 id=%s", mid)
         out["db_error"] = True
-    return jsonify(out), 200
+    return out
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
+    import uvicorn
+    port = int(os.environ.get("PORT", 8002))
     print("=" * 56)
     print(" 손가락 PPG 수집·판정 서버 (RDS·S3 저장)")
     print(f"  · 모델 로드: {'O' if HAVE_MODEL else 'X'}")
@@ -254,4 +277,4 @@ if __name__ == "__main__":
     print(f"  · CORS 허용: {ALLOWED_ORIGIN}")
     print(f"  · 포트: {port}")
     print("=" * 56)
-    app.run(host="0.0.0.0", port=port, debug=False)
+    uvicorn.run(app, host="0.0.0.0", port=port)

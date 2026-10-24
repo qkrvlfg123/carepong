@@ -9,6 +9,7 @@ waveforms/
 
 # 환경·캐시
 .venv/
+dist/
 __pycache__/
 
 # MAUS 원본 (재배포 제한)

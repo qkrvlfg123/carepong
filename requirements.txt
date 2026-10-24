@@ -10,7 +10,9 @@ pandas==3.1.0
 gspread==6.2.1
 google-auth==2.62.0
 gunicorn==26.2.0
-# server_rds.py (AWS: RDS PostgreSQL + S3)
+# server_rds.py (AWS: FastAPI + RDS PostgreSQL + S3) — EC2 서빙만이면 server/requirements-serve.txt
+fastapi==0.162.0
+uvicorn==0.54.0
 psycopg2-binary==2.9.13
 boto3==1.43.118
 python-dotenv==1.2.4
