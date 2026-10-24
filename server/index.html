@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>필리몽 · 손가락 PPG 측정</title>
+<style>
+  :root{ --bg:#0f1420; --card:#1a2233; --ink:#eef2f7; --mut:#9aa7bd; --blue:#4a90e2; --green:#2ecc71; --red:#e74c3c; --amber:#f1c40f; --pink:#e88fb0; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family:'Malgun Gothic','맑은 고딕',system-ui,sans-serif; overflow:hidden;
+    padding-top:env(safe-area-inset-top,0); padding-bottom:env(safe-area-inset-bottom,0); }
+  .wrap{ max-width:460px; margin:0 auto; padding:14px 16px 24px; height:100%; display:flex; flex-direction:column; }
+  h1{ font-size:19px; margin:4px 0 2px; }
+  .sub{ color:var(--mut); font-size:13px; margin-bottom:10px; }
+  .card{ background:var(--card); border-radius:16px; padding:14px; margin-bottom:12px; }
+  video{ display:none; }
+  canvas#wave{ width:100%; height:72px; background:#0b1018; border-radius:10px; display:block; }
+  .bar{ height:9px; background:#0b1018; border-radius:6px; overflow:hidden; margin:10px 0 2px; }
+  .bar > i{ display:block; height:100%; width:0; background:var(--green); transition:width .25s linear; }
+  .status{ text-align:center; font-size:14px; min-height:20px; }
+  .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--mut); vertical-align:middle;}
+  .dot.ok{ background:var(--green);} .dot.bad{ background:var(--red);} .dot.wait{ background:var(--amber);}
+
+  /* 리듬 게임 영역 */
+  .game{ flex:1; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .breathText{ color:var(--mut); font-size:15px; margin-bottom:14px; height:20px; }
+  .breathWrap{ position:relative; width:230px; height:230px; display:flex; align-items:center; justify-content:center; }
+  .ring{ position:absolute; width:70px; height:70px; border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, #6fb1ff, #2f6fc0);
+    box-shadow:0 0 40px rgba(74,144,226,.6); transition:transform .1s linear; }
+  .ring.tapzone{ cursor:pointer; }
+  .score{ margin-top:16px; font-size:15px; color:var(--mut); min-height:22px; }
+  .score b{ color:var(--ink); font-size:20px; }
+  .flash{ position:absolute; font-size:26px; font-weight:800; opacity:0; transition:opacity .1s; }
+  .flash.show{ opacity:1; }
+
+  button{ width:100%; border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:700;
+    background:var(--blue); color:#fff; margin-top:4px; }
+  button:disabled{ opacity:.5; }
+
+  /* 결과 */
+  .result{ display:none; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px; }
+  .metric{ background:#0b1018; border-radius:12px; padding:12px; text-align:center; }
+  .metric .lab{ color:var(--mut); font-size:12px; margin-bottom:4px; }
+  .metric .val{ font-size:24px; font-weight:700; }
+  .unit{ font-size:14px; color:var(--mut); font-weight:600; }
+  .verdict{ text-align:center; font-size:20px; font-weight:800; padding:12px; border-radius:12px; }
+  #qFrame{ position:fixed; inset:0; pointer-events:none; border:8px solid transparent; transition:border-color .2s; z-index:50; }
+  #qFrame.warn{ border-color:var(--amber);} #qFrame.reset{ border-color:var(--mut);}
+  .v-low{ background:rgba(46,204,113,.15); color:var(--green);} .v-obs{ background:rgba(154,167,189,.15); color:var(--mut);} .v-high{ background:rgba(231,76,60,.15); color:var(--red);}
+  .small{ color:var(--mut); font-size:12px; text-align:center; margin-top:8px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div id="qFrame"></div>
+<div class="wrap">
+  <h1>손가락 PPG 측정</h1>
+  <div class="sub">플래시 옆 카메라를 손가락으로 살짝 덮고 · 1분 · 움직이지 마세요</div>
+
+  <!-- 측정 가이드 (그림) -->
+  <details class="card" id="guideCard" open style="padding:14px">
+    <summary style="font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;list-style:none;text-align:center">📖 이렇게 측정하세요 (접기/펼치기)</summary>
+    <div style="font-size:12px;color:var(--mut);margin:8px 0 6px;text-align:center">폰을 뒤집어 · 검지·중지로 플래시+카메라를 덮고 · 1분 가만히</div>
+    <div style="position:relative;width:100%;max-width:230px;height:250px;margin:6px auto;overflow:hidden">
+      <svg viewBox="0 0 230 250" width="100%" height="100%" style="position:absolute;left:0;top:0">
+        <rect x="46" y="24" width="132" height="216" rx="22" fill="#e9ebef" stroke="#b8bec8" stroke-width="2"/>
+        <!-- 카메라 모듈: 폰 왼쪽 위 -->
+        <rect x="54" y="34" width="78" height="52" rx="14" fill="#c2c8d2" stroke="#a3abb8" stroke-width="1.5"/>
+        <circle cx="70" cy="48" r="7" fill="#2a3340" stroke="#4a5666" stroke-width="1.8"/>
+        <circle cx="116" cy="48" r="7" fill="#2a3340" stroke="#4a5666" stroke-width="1.8"/>
+        <circle cx="70" cy="72" r="7" fill="#2a3340" stroke="#4a5666" stroke-width="1.8"/>
+        <circle cx="116" cy="72" r="5.5" fill="#f5d76e" stroke="#e0b93a"><animate attributeName="opacity" values="1;0.35;1" dur="1.3s" repeatCount="indefinite"/></circle>
+      </svg>
+      <!-- 손: 두 손가락이 카메라 모듈(x74~132)을 완전히 덮게. 이미지 손가락끝 중심46% -->
+      <img src="data:image/png;base64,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" alt="두 손가락" class="handImg"
+        style="position:absolute;left:14px;width:170px;top:10px;">
+    </div>
+    <style>
+      #guideCard{ }
+      #guideCard .handImg{ animation:tapMove 2.8s ease-in-out infinite; }
+      @keyframes tapMove{
+        0%,100% { transform:translateY(50px); }
+        42%,78% { transform:translateY(0); }
+      }
+    </style>
+    <div style="font-size:12px;color:var(--mut);text-align:center;margin-top:4px">검지·중지 두 손가락으로 <b style="color:#e8917a">플래시와 카메라를 함께</b> 덮어요</div>
+    <div style="font-size:11px;color:#7a8aa0;text-align:center;margin-top:6px">💡 플래시가 손가락 안에서 빨갛게 비쳐야 잘 잡혀요</div>
+  </details>
+
+  <div class="card" id="waveCard" style="display:none">
+    <div class="status"><span id="dot" class="dot"></span><span id="statusText"></span></div>
+    <canvas id="wave" width="440" height="72"></canvas>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+  <!-- 게임 영역 -->
+  <div class="game" id="gameArea" style="display:none">
+    <div class="breathText" id="breathText">준비되면 측정을 시작하세요</div>
+    <div class="breathWrap" id="tapZone">
+      <div class="ring" id="ring"></div>
+      <div class="flash" id="flash">GOOD!</div>
+    </div>
+    <div class="score" id="score"></div>
+  </div>
+
+  <!-- 설정 (서버 주소·이름) -->
+  <div class="card" id="cfgCard" style="padding:14px">
+    <div style="font-size:14px;color:var(--ink);font-weight:700;margin-bottom:6px">본인 ID 입력</div>
+    <div style="font-size:12px;color:var(--mut);margin-bottom:8px">키보드 kit과 같은 ID · 이니셜+숫자4자리 (예: HY7367)</div>
+    <input id="userId" placeholder="예: HY7367" autocapitalize="characters" autocomplete="off"
+      style="width:100%;padding:14px;border-radius:10px;border:0;background:#0b1018;color:var(--ink);font-size:17px;font-weight:700;letter-spacing:1px">
+    <div id="idHint" class="small" style="text-align:left;margin-top:6px;min-height:16px"></div>
+    <details id="srvBox" style="margin-top:6px;display:none">
+      <summary style="font-size:12px;color:var(--mut);cursor:pointer">서버 주소 (QR로 들어오면 자동 · 보통 안 건드림)</summary>
+      <input id="serverUrl" placeholder="서버 주소" autocomplete="off"
+        style="width:100%;padding:10px;border-radius:10px;border:0;background:#0b1018;color:var(--ink);font-size:13px;margin-top:8px">
+    </details>
+    <div class="small" id="srvState" style="text-align:left;margin-top:8px"></div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mut);cursor:pointer">
+      <input type="checkbox" id="soundOn" style="width:18px;height:18px"> 🔔 소리 알림 — 끊기거나 끝나면 '삐' (직장에선 끄거나 이어폰)
+    </label>
+  </div>
+
+  <!-- 결과 -->
+  <div class="card result" id="resultCard">
+    <div class="grid">
+      <div class="metric"><div class="lab">심박수</div><div class="val"><span id="hr">–</span> <span class="unit">bpm</span></div></div>
+      <div class="metric"><div class="lab">상태</div><div class="val" style="font-size:20px"><span id="grade">–</span></div></div>
+    </div>
+    <div class="verdict" id="verdict">–</div>
+    <div class="small" id="quality"></div>
+  </div>
+
+  <button id="startBtn">측정 시작</button>
+  <div class="small">측정 1분 · 플래시가 자동으로 켜졌다가 끝나면 꺼집니다. 손가락은 움직이지 마세요.<br>서버 주소를 넣으면 측정이 서버에 저장되고 정확한 판정을 받습니다.</div>
+</div>
+
+<video id="cam" playsinline muted></video>
+
+<script>
+// ── 설정 ──
+const WARMUP = 3;        // 안정화(초) — 접촉+맥동이 잡히면 시작. DURATION과 별도
+const DURATION = 60;     // 실측정(초) — 안정화 뒤 연속 60초. 사용자에겐 "1분"
+const MEASURE = DURATION - WARMUP;  // 실제 HRV 계산 구간(초)
+const FS = 30;
+const BREATH = 4.0;      // 들숨/날숨 각 4초 (호흡 유도 리듬)
+// ── 측정 품질: 맥동 체크·리셋 (실측 22건으로 보정: 성공 2건은 통과, 실패 20건은 리셋) ──
+const PULSE_WIN = 3;        // 최근 3초에 40~180bpm 리듬이 있는지 본다
+const PULSE_MIN_R = 0.35;   // 리듬 판정 하한(자기상관)
+const PULSE_EVERY = 0.25;   // 맥동 체크 주기(초)
+const PULSE_DEBOUNCE = 2;   // 연속 2회 실패해야 '품질 나쁨'
+const GAP_RESET = 1.5;      // 연속 나쁨 1.5초 이상 → 리셋
+const GAP_TOTAL = 3;        // 누적 '접촉 끊김' 3초 초과 → 리셋 (맥박 흔들림은 누적 X — 서버 RR 아티팩트 30%가 최종 거름)
+const MAX_RESETS = 2;       // 자동 재시작 최대 횟수
+const SESSION_MAX = 150;    // 한 번 누른 측정의 총 시간 상한(초)
+let stream, track, rafId, running=false, phase='idle', t0=0, warmT0=0;
+let torchAvail=false, torchOn=false, weakCount=0;
+let selfOX=null, selfLevel=null, attemptCount=0;  // 자가보고 O/X·1~5, 재측정 횟수(페이지 열 때마다 0 → 첫 측정 1)
+let samples=[], times=[];
+let score=0, lastTapBeat=-1;
+let sessT0=0, resets=0, pbuf=[], pulseOK=null, pulseFails=0, lastPulseT=0;   // 맥동 체크 상태
+let badStart=null, lostStart=null, lostTotal=0, lostSpans=[];                 // 이번 측정의 나쁨·접촉끊김 구간(측정 시각 기준)
+
+const $=id=>document.getElementById(id);
+const cam=$('cam'), waveC=$('wave'), wctx=waveC.getContext('2d');
+const ring=$('ring'), tapZone=$('tapZone');
+
+// ── ID 형식 검사: 이니셜(영문 1~4자) + 숫자 4자리 (예: HY7367) ──
+function validId(v){ return /^[A-Za-z]{1,4}[0-9]{4}$/.test((v||'').trim().toUpperCase()); }
+
+// ── 시작 ──
+async function start(){
+  const id=($('userId').value||'').trim().toUpperCase();
+  $('userId').value=id;
+  if(!validId(id)){
+    $('idHint').innerHTML='<span style="color:var(--red)">이니셜+숫자4자리로 입력하세요. 예: HY7367 (뒤 숫자는 전화번호 뒷자리)</span>';
+    $('userId').focus(); return;
+  }
+  if(!confirm('ID: '+id+'\n이 ID로 측정·저장할까요?')) return;
+  try{ localStorage.setItem('ppg_uid', id); }catch(e){}
+  $('idHint').textContent='';
+  $('startBtn').disabled=true; $('resultCard').style.display='none';
+  $('gameArea').style.display='flex'; $('waveCard').style.display='block';
+  $('guideCard').style.display='none';                 // 측정 중엔 가이드 숨김
+  $('cfgCard').style.display='none';                   // ID 입력칸도 숨김
+  $('startBtn').style.display='none';
+  setStatus('카메라 켜는 중…','wait');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:'environment'}, width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:FS} }, audio:false });
+    cam.srcObject=stream; await cam.play();
+    track=stream.getVideoTracks()[0];
+    // 플래시 기본 ON (측정 정확도↑). 뜨거우면 버튼으로 끔.
+    try{ const cap=track.getCapabilities?track.getCapabilities():{}; torchAvail = !!(cap && cap.torch);
+      if(torchAvail){ await track.applyConstraints({advanced:[{torch:true}]}); torchOn=true; } }catch(e){ torchAvail=false; }
+    // 안정화 단계 시작
+    samples=[]; times=[]; score=0; lastTapBeat=-1; running=true; phase='warmup'; warmT0=performance.now();
+    sessT0=performance.now()/1000; resets=0; clearRun();
+    $('breathText').textContent='손가락을 대고 잠시만요…';
+    loop();
+  }catch(err){
+    setStatus('카메라 권한이 필요해요','bad'); $('breathText').textContent='브라우저에서 카메라를 허용해주세요'; $('startBtn').disabled=false;
+    $('startBtn').style.display='block'; $('cfgCard').style.display='block'; $('guideCard').style.display='block';
+  }
+}
+
+// ── 프레임 캡처 ──
+const grab=document.createElement('canvas'); grab.width=64; grab.height=48;
+const gctx=grab.getContext('2d',{willReadFrequently:true});
+function sample(){
+  gctx.drawImage(cam,0,0,grab.width,grab.height);
+  const d=gctx.getImageData(16,12,32,24).data;
+  let r=0,g=0,n=0; for(let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; n++; } r/=n; g/=n;
+  return {r,g,contact:(r>70 && r>g*1.05)};   // 접촉 기준 완화
+}
+
+// ── 메인 루프 ──
+function loop(){
+  if(!running) return;
+  const s=sample();
+  const nowAbs=performance.now()/1000;
+  if(s.contact){ pbuf.push({t:nowAbs, v:s.r}); while(pbuf.length && nowAbs-pbuf[0].t>PULSE_WIN+1) pbuf.shift(); }
+  updatePulse(nowAbs);
+  if(phase==='warmup'){
+    if(nowAbs-sessT0>SESSION_MAX){ abortRun(); return; }
+    const w=(performance.now()-warmT0)/1000;
+    $('dot').className='dot '+(s.contact?'ok':'wait');
+    if(s.contact){
+      if(w>=WARMUP && pulseOK!==true) setStatus('맥박 찾는 중… 힘 빼고 가만히','wait');
+      else setStatus('좋아요 — 그대로 유지','ok');
+      if(w>=WARMUP && pulseOK===true){ phase='measure'; t0=performance.now(); $('breathText').textContent='🫁 천천히 들이쉬세요'; }
+    }else{
+      setStatus('손가락으로 카메라를 덮어주세요','wait'); warmT0=performance.now(); // 접촉 끊기면 안정화 리셋
+    }
+    drawWave(s.contact); breathe(0);
+    rafId=requestAnimationFrame(loop); return;
+  }
+  // measure
+  const now=(performance.now()-t0)/1000;
+  samples.push(s.r); times.push(now);
+  // 품질 나쁨 = 접촉 끊김 또는 맥동 리듬 없음. 짧으면 경고, 1.5초 이어지면 리셋. 누적 리셋은 접촉 끊김만
+  const bad = !s.contact || pulseOK===false;
+  if(bad){ if(badStart===null){ badStart=now; beep('warn'); } }
+  else badStart=null;
+  if(!s.contact){ if(lostStart===null) lostStart=now; }                 // 접촉 끊김만 따로 기록 → 누적 리셋·끝나고 직선 잇기
+  else if(lostStart!==null){ lostSpans.push([lostStart,now]); lostTotal+=now-lostStart; lostStart=null; }
+  const run = badStart===null ? 0 : now-badStart;
+  const lost = lostTotal + (lostStart===null ? 0 : now-lostStart);
+  if(run>=GAP_RESET || lost>GAP_TOTAL){ resetRun(); return; }
+  $('qFrame').className = bad ? 'warn' : '';
+  $('dot').className='dot '+(s.contact?'ok':'wait');
+  if(!s.contact) setStatus('신호 약함 — 렌즈를 꽉 덮고 가만히','wait');
+  else setStatus(bad?'맥박이 흔들려요 — 힘 빼고 가만히':'측정 중… 손가락 그대로', bad?'wait':'ok');
+  $('prog').style.width=Math.min(100,now/DURATION*100)+'%';
+  drawWave(s.contact); breathe(now);
+  if(now>=DURATION){ finish(); return; }
+  rafId=requestAnimationFrame(loop);
+}
+
+// ── 맥동 체크: 최근 3초를 30fps로 펴고, 40~180bpm 주기에서 자기상관 봉우리가 있는지 ──
+function pulseCorr(){
+  if(pbuf.length<10) return null;
+  const tEnd=pbuf[pbuf.length-1].t, seg=pbuf.filter(p=>tEnd-p.t<=PULSE_WIN);
+  if(tEnd-seg[0].t < PULSE_WIN*0.9) return null;                    // 3초가 안 찼으면 판정 보류
+  const N=Math.round(PULSE_WIN*FS), x=resample(seg.map(p=>p.t-seg[0].t), seg.map(p=>p.v), FS, N);
+  const ma=movavg(x,Math.round(FS/2)); let d=x.map((v,i)=>v-ma[i]);     // 기저 흔들림 제거
+  const med=median(d), mad=1.4826*median(d.map(v=>Math.abs(v-med)))||1e-6;
+  d=d.map(v=>Math.min(med+3*mad, Math.max(med-3*mad, v)));           // 순간 튐은 잘라냄
+  const ac=L=>{ let ab=0,aa=0,bb=0; for(let i=0;i+L<N;i++){ ab+=d[i]*d[i+L]; aa+=d[i]*d[i]; bb+=d[i+L]*d[i+L]; } return ab/(Math.sqrt(aa*bb)||1); };
+  let best=-1;
+  for(let L=Math.round(FS*60/180); L<=Math.round(FS*60/40); L++){ const c=ac(L); if(c>best && c>=ac(L-1) && c>=ac(L+1)) best=c; }
+  return best;
+}
+function updatePulse(nowAbs){
+  if(nowAbs-lastPulseT<PULSE_EVERY) return; lastPulseT=nowAbs;
+  const r=pulseCorr(); if(r===null) return;
+  if(r>=PULSE_MIN_R){ pulseFails=0; pulseOK=true; }
+  else if(++pulseFails>=PULSE_DEBOUNCE) pulseOK=false;
+}
+function clearRun(){
+  samples=[]; times=[]; pbuf=[]; pulseOK=null; pulseFails=0; lastPulseT=0;
+  badStart=null; lostStart=null; lostTotal=0; lostSpans=[];
+}
+// 리셋: 자동 재시작(안정화 3초 후 0%부터). 횟수·총시간 넘으면 중단
+function resetRun(){
+  const el=performance.now()/1000-sessT0;
+  if(resets>=MAX_RESETS || el+WARMUP+DURATION>SESSION_MAX){ abortRun(); return; }
+  resets++; clearRun();
+  phase='warmup'; warmT0=performance.now(); $('prog').style.width='0%';
+  $('breathText').textContent=`처음부터 다시 측정해요 (${resets}/${MAX_RESETS})`;
+  qAlert('reset'); notify('reset');
+  rafId=requestAnimationFrame(loop);
+}
+function abortRun(){
+  running=false; cancelAnimationFrame(rafId); attemptCount++;
+  stopCam(); qAlert(null); notify('abort');
+  showResult(null,false,'측정이 자꾸 끊겼어요');
+  $('quality').textContent='자세를 바꿔 다시 해볼까요? 팔꿈치를 책상에 받치고, 검지·중지로 플래시와 카메라를 함께 가볍게 덮어요(세게 누르면 맥박이 사라져요). 말하거나 움직이지 말고 1분 가만히.';
+}
+function stopCam(){
+  try{ track.applyConstraints({advanced:[{torch:false}]}); }catch(e){}
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  torchOn=false; phase='idle';
+}
+// 화면 테두리 알림: warn=짧은 끊김(주황), reset=처음부터(회색, 1.5초)
+function qAlert(kind){
+  const f=$('qFrame'); f.className=kind||''; clearTimeout(f._t);
+  if(kind==='reset') f._t=setTimeout(()=>{ if(f.className==='reset') f.className=''; },1500);
+}
+// 플래시 깜빡임·진동 — 데이터를 버리는 순간(리셋·끝)에만. 측정 중엔 플래시가 광원이고 진동은 손을 흔들어서 금지
+function notify(kind){
+  beep(kind);
+  try{ if(navigator.vibrate) navigator.vibrate(kind==='reset'?[200,100,200]:[100]); }catch(e){}   // 안드로이드만
+  if(kind==='reset' && torchAvail && track)                                                      // iOS는 플래시 제어 없음
+    [0,300,600,900].forEach((ms,i)=>setTimeout(()=>{ if(running) try{ track.applyConstraints({advanced:[{torch:i%2===1}]}); }catch(e){} },ms));
+}
+// 소리 알림(토글, 기본 OFF): warn=짧은 '삐' / reset=낮은 '삐삐' / done=높은 '삐' / abort=낮고 긴 '삐'. iOS는 터치 순간에 오디오를 깨워야 해서 unlockAudio
+let actx=null;
+function unlockAudio(){
+  if(!$('soundOn').checked) return;
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){}
+}
+function beep(kind){
+  if(!$('soundOn').checked || !actx) return;
+  const [freq,ms,n] = {warn:[880,80,1], reset:[440,150,2], done:[1040,200,1], abort:[330,400,1]}[kind]||[880,80,1];
+  try{ for(let i=0;i<n;i++){
+    const t=actx.currentTime+i*(ms+80)/1000, o=actx.createOscillator(), g=actx.createGain();
+    o.frequency.value=freq; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.25,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+ms/1000); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+ms/1000+0.02);
+  } }catch(e){}
+}
+
+// 봐준 짧은 접촉 끊김은 앞뒤 정상값을 직선으로 이어 계단 잡음 제거(서버 피크 기준이 신호 전체 std라서).
+// 맥동만 흔들린 구간은 손가락이 닿아 있던 실제 신호라 그대로 둔다
+function bridgeSpans(){
+  for(const [a,b] of lostSpans){
+    const i=times.findIndex(t=>t>=a); if(i<0) continue;
+    let k=i; while(k<times.length && times[k]<=b) k++;
+    const L=i-1, R=k;
+    if(L<0 && R>=times.length) continue;
+    for(let m=i;m<k;m++) samples[m] = L<0 ? samples[R] : R>=times.length ? samples[L]
+      : samples[L]+(samples[R]-samples[L])*(times[m]-times[L])/(times[R]-times[L]);
+  }
+}
+
+// ── 호흡 안내 (들이쉬세요/내쉬세요 텍스트) ──
+function breathe(now){
+  const p=(now % (BREATH*2))/(BREATH*2);          // 0~1 (한 호흡 주기)
+  // 앞 절반=들숨, 뒤 절반=날숨. 원은 부드럽게 커졌다 작아짐(보조)
+  const scale = p<0.5 ? (p/0.5) : (1-(p-0.5)/0.5);
+  const px = 90 + scale*120; ring.style.transform=`scale(${px/70})`;
+  ring.style.opacity = 0.35;                       // 은은하게(보조 역할)
+  const txt = p<0.5 ? '🫁  천천히 들이쉬세요' : '😮‍💨  천천히 내쉬세요';
+  if(phase==='measure') $('breathText').textContent=txt;
+}
+
+// ── (탭 게임 제거) 측정 중엔 호흡 안내만. 화면 터치는 무시 ──
+
+function flash(msg,color){ const f=$('flash'); f.textContent=msg; f.style.color=color; f.classList.add('show'); clearTimeout(f._t); f._t=setTimeout(()=>f.classList.remove('show'),450); }
+
+// ── 파형 ──
+function drawWave(contact){
+  const W=waveC.width,H=waveC.height; wctx.clearRect(0,0,W,H);
+  const win=5, lastT=times.length?times[times.length-1]:0;
+  let s=times.length-1; while(s>0 && lastT-times[s]<win) s--;
+  const seg=samples.slice(s); if(seg.length<3){ return; }
+  const ma=movavg(seg,Math.round(seg.length/6)||3); const de=seg.map((v,i)=>v-ma[i]);
+  let mn=Math.min(...de),mx=Math.max(...de),rng=(mx-mn)||1;
+  wctx.strokeStyle=contact?'#4a90e2':'#33405a'; wctx.lineWidth=2.2; wctx.beginPath();
+  for(let i=0;i<de.length;i++){ const x=i/(de.length-1)*W; const y=H-((de[i]-mn)/rng)*(H*0.8)-H*0.1; i?wctx.lineTo(x,y):wctx.moveTo(x,y); }
+  wctx.stroke();
+}
+
+// ── 종료·분석: 원파형을 서버로 보내 정확 계산 ──
+async function finish(){
+  running=false; cancelAnimationFrame(rafId);
+  attemptCount++;                                        // 측정 끝날 때마다 +1 (첫 측정 1, 재측정 2, 3…)
+  stopCam(); qAlert(null); notify('done');
+  if(lostStart!==null) lostSpans.push([lostStart, times[times.length-1]]);
+  bridgeSpans();
+  setStatus('분석 중…','wait'); $('gameArea').style.display='none'; $('waveCard').style.display='none';
+
+  const dur=times[times.length-1]||0;
+  // 균일 30fps '원파형'을 서버로. 필터·HRV·판정은 서버가 검증된 파이썬으로 처리.
+  const waveRaw=resample(times,samples,FS,Math.floor(dur*FS));
+
+  // 폰 로컬은 빠른 피드백용 심박수만(신뢰 높음). RMSSD 등은 서버 계산.
+  let sig=bandpass(waveRaw.slice(),FS,0.7,3.5); sig=upsample(sig,4); const FSU=FS*4;
+  const m=mean(sig),sd=std(sig)||1; sig=sig.map(v=>(v-m)/sd);
+  const pk=detectPeaks(sig,FSU); let rr=[]; for(let i=1;i<pk.length;i++) rr.push((pk[i]-pk[i-1])/FSU*1000);
+  const rrc=correctRR(rr).rr;
+  const localHR = rrc.length? Math.round(60000/median(rrc)) : null;
+  const signalOk = rrc.length>=4 && localHR>=40 && localHR<=180;
+  if(!signalOk){ showResult(null,false,'신호가 약해요'); return; }
+
+  const url=($('serverUrl').value||'').trim().replace(/\/$/,'');
+  if(!url){ showResult(localHR,true,null,'서버 주소를 넣으면 정확한 판정을 받아요(지금은 심박수만).'); return; }
+  setStatus('서버로 전송 중…','wait');
+  try{
+    const r=await fetch(url+'/measure',{ method:'POST', headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},
+      body:JSON.stringify({ user_id:($('userId').value||'anon').trim(), fps:FS, trigger:'manual',
+        self_ox:selfOX, self_level:selfLevel, attempt:attemptCount, waveform:waveRaw }) });
+    const j=await r.json();
+    if(j.status==='ok'){
+      const score=(j.score!=null?` (${j.score}점)`:'');
+      showResult(localHR,true,null,`저장 완료 ✅`, j.grade||'—');
+    }else if(j.status==='low_quality'||j.status==='insufficient_beats'){
+      showResult(localHR,false,'신호 품질 부족(서버) — 다시');
+    }else{
+      showResult(localHR,true,null,`측정 저장됨 · 서버 상태: ${j.status}`);
+    }
+  }catch(e){
+    showResult(localHR,true,null,'서버에 못 닿았어요 — 주소 확인(심박수는 로컬값).');
+  }
+}
+
+// 대역통과 근사(저역통과 후 고역통과) — 심박 대역만 통과, 잔떨림 제거
+function bandpass(x,fs,lo,hi){ return onepole(onepole(x,Math.exp(-2*Math.PI*hi/fs),true),Math.exp(-2*Math.PI*lo/fs),false); }
+function onepole(x,a,low){ const y=new Array(x.length); let prev=x[0]||0,py=0;
+  for(let i=0;i<x.length;i++){ if(low){ py=a*py+(1-a)*x[i]; y[i]=py; } else { py=a*(py+x[i]-prev); y[i]=py; prev=x[i]; } } return y; }
+function upsample(x,f){ const o=[]; for(let i=0;i<x.length-1;i++){ for(let k=0;k<f;k++) o.push(x[i]+(x[i+1]-x[i])*k/f); } o.push(x[x.length-1]); return o; }
+
+// 2단계 적응형 피크: 1차 대략 검출 → 중앙 RR로 불응기(0.40×medRR) 재설정 → 재검출
+function detectPeaks(s,fs){
+  const ma=movavg(s,Math.round(fs*0.75));
+  const pass=(minD,thr)=>{ const p=[]; for(let i=1;i<s.length-1;i++){ if(s[i]>s[i-1]&&s[i]>=s[i+1]&&s[i]>ma[i]+thr){ if(p.length===0||i-p[p.length-1]>=minD) p.push(i); else if(s[i]>s[p[p.length-1]]) p[p.length-1]=i; } } return p; };
+  const p1=pass(Math.round(fs*0.30),0.15);
+  if(p1.length<4) return p1;
+  const rr1=[]; for(let i=1;i<p1.length;i++) rr1.push(p1[i]-p1[i-1]);
+  const medRR=median(rr1), refr=Math.max(Math.round(fs*0.28), Math.round(medRR*0.40));
+  return pass(refr,0.12);
+}
+
+// RR 아티팩트 보정 (삭제 아닌 보간)
+function correctRR(rr){ const n0=rr.length; if(n0<3) return {rr:rr.filter(x=>x>=300&&x<=1500),removedRatio:0};
+  let art=rr.map(x=>x<300||x>1500);
+  for(let pass=0;pass<2;pass++){ for(let i=0;i<n0;i++){ const lo=Math.max(0,i-3),hi=Math.min(n0,i+4),local=[]; for(let j=lo;j<hi;j++) if(!art[j]) local.push(rr[j]); if(local.length){ const med=median(local); if(Math.abs(rr[i]-med)>0.3*med) art[i]=true; } } }
+  const gi=[],gv=[]; for(let i=0;i<n0;i++) if(!art[i]){gi.push(i);gv.push(rr[i]);}
+  const removedRatio=(n0-gi.length)/n0; if(gi.length<3) return {rr:gv,removedRatio};
+  const out=rr.slice(); for(let i=0;i<n0;i++) if(art[i]) out[i]=interp(i,gi,gv); return {rr:out,removedRatio}; }
+function interp(i,xs,ys){ if(i<=xs[0])return ys[0]; if(i>=xs[xs.length-1])return ys[ys.length-1]; let k=1; while(xs[k]<i)k++; const f=(i-xs[k-1])/(xs[k]-xs[k-1]); return ys[k-1]+(ys[k]-ys[k-1])*f; }
+function median(a){ const b=a.slice().sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; }
+
+// ok:신호충분 / failMsg / note:하단문구 / gradeText:서버등급
+function showResult(hr, ok, failMsg, note, gradeText){
+  $('resultCard').style.display='block'; $('prog').style.width='100%';
+  if(!ok){
+    setStatus(failMsg||'신호가 약해요','bad');
+    $('hr').textContent='–'; $('grade').textContent='–';
+    $('verdict').className='verdict'; $('verdict').textContent=failMsg||'신호가 약해요';
+    $('quality').textContent='아래 “🔄 다시 측정”을 눌러주세요. 렌즈를 완전히 덮고, 세게 누르지 말고 가만히.';
+  }else{
+    setStatus('측정 완료 🎉','ok');
+    $('hr').textContent = hr!=null? hr : '–';
+    const GRADE_VIEW = {'저':['여유','v-low'], '관찰':['관찰(확인 필요)','v-obs'], '고':['주의','v-high']};
+    const [g, cls] = GRADE_VIEW[gradeText] || [gradeText||'–', ''];
+    $('grade').textContent = g;
+    $('verdict').className='verdict '+cls; $('verdict').textContent = g!=='–'? g : '측정 완료';
+    $('quality').textContent = note||'';
+  }
+  $('gameArea').style.display='none';
+  $('waveCard').style.display='none';                  // 측정 끝나면 파형칸 숨김
+  $('cfgCard').style.display='block';                   // ID 입력칸 복원
+  $('guideCard').style.display='block';                 // 가이드 복원(접힘 상태로)
+  $('guideCard').open=false;                            // 결과 볼 땐 가이드 접어둠
+  $('startBtn').style.display='block';
+  $('startBtn').disabled=false; $('startBtn').textContent='다시 측정';
+}
+
+// ── 유틸 ──
+function setStatus(t,c){ $('statusText').textContent=t; $('dot').className='dot '+(c||''); }
+function mean(a){ return a.reduce((x,y)=>x+y,0)/a.length; }
+function std(a){ const m=mean(a); return Math.sqrt(mean(a.map(v=>(v-m)**2))); }
+function movavg(a,k){ k=Math.max(1,k); const o=[]; for(let i=0;i<a.length;i++){ let s=0,c=0; for(let j=i-k;j<=i+k;j++){ if(j>=0&&j<a.length){s+=a[j];c++;} } o.push(s/c);} return o; }
+function resample(t,v,fs,N){ const o=[]; for(let i=0;i<N;i++){ const tt=i/fs; let j=1; while(j<t.length&&t[j]<tt) j++; const t0=t[j-1],t1=t[j]||t0+1e-3,v0=v[j-1],v1=v[j]||v0; const f=(tt-t0)/((t1-t0)||1e-3); o.push(v0+(v1-v0)*f);} return o; }
+function findPeaks(s,minDist){ const p=[]; for(let i=1;i<s.length-1;i++){ if(s[i]>s[i-1]&&s[i]>=s[i+1]&&s[i]>0.2){ if(p.length===0||i-p[p.length-1]>=minDist) p.push(i); else if(s[i]>s[p[p.length-1]]) p[p.length-1]=i; } } return p; }
+function cleanRR(rr){ const f=rr.filter(x=>x>=300&&x<=1500); if(f.length<3) return f; const med=f.slice().sort((a,b)=>a-b)[Math.floor(f.length/2)]; return f.filter(x=>Math.abs(x-med)<=0.4*med); }
+
+// 서버 주소·이름 기억
+// QR 주소의 파라미터(?server=...&user=...) 우선, 없으면 저장값
+const DEFAULT_SERVER='<PPG_SERVER_URL>';
+$('serverUrl').value = DEFAULT_SERVER;
+// 서버는 Render 주소만 허용 (QR·저장값에 다른 주소가 오면 무시하고 기본 서버)
+const okServer = u => (u||'').trim().replace(/\/+$/,'') === DEFAULT_SERVER;
+try{
+  const q=new URLSearchParams(location.search);
+  const qs=okServer(q.get('server')) ? DEFAULT_SERVER : '', qu=q.get('user');
+  // 예전에 저장된 ngrok 임시 주소 등 허용 안 된 주소는 무시하고 기본 서버로
+  const saved=okServer(localStorage.getItem('ppg_srv')) ? DEFAULT_SERVER : '';
+  $('serverUrl').value = qs || saved || DEFAULT_SERVER;
+  $('userId').value    = qu || localStorage.getItem('ppg_uid') || '';
+  if(qs||qu){ localStorage.setItem('ppg_srv',$('serverUrl').value.trim()); localStorage.setItem('ppg_uid',$('userId').value.trim()); }
+  // kit이 QR에 실은 자가보고(정답지): sr_ox=0/1, sr_lv=1~5
+  const qox=q.get('sr_ox'), qlv=q.get('sr_lv');
+  if(qox!==null) selfOX = parseInt(qox);
+  if(qlv!==null) selfLevel = parseInt(qlv);
+}catch(e){}
+function saveCfg(){ try{ localStorage.setItem('ppg_srv',$('serverUrl').value.trim()); localStorage.setItem('ppg_uid',$('userId').value.trim()); }catch(e){} }
+$('serverUrl').addEventListener('change', saveCfg); $('userId').addEventListener('change', saveCfg);
+// 서버 연결 확인 표시
+async function pingServer(){ const u=($('serverUrl').value||'').trim().replace(/\/$/,''); const el=$('srvState'); if(!u){ el.textContent=''; return; } el.textContent='서버 확인 중…'; try{ const r=await fetch(u+'/health',{headers:{'ngrok-skip-browser-warning':'1'}}); const j=await r.json(); el.innerHTML='<span style="color:var(--green)">● 서버 연결됨</span> · 모델 '+(j.model_loaded?'로드':'없음')+' · 누적 '+j.n_measurements+'건'; }catch(e){ el.innerHTML='<span style="color:var(--red)">● 서버에 못 닿음</span> — 주소/같은 와이파이 확인'; } }
+$('serverUrl').addEventListener('change', pingServer);
+window.addEventListener('load', ()=>{ if($('serverUrl').value) pingServer(); });
+
+// ── 측정 시작 (자가보고는 kit이 QR에 실어 보냄 → 여기선 순수 측정만) ──
+function beginMeasure(){
+  if(!validId(($('userId').value||'').trim())){
+    $('idHint').innerHTML='<span style="color:var(--red)">이니셜+숫자4자리로 입력하세요. 예: HY7367</span>'; return;
+  }
+  unlockAudio();                                        // 버튼 터치 순간에 오디오 깨우기(iOS)
+  start();
+}
+// 소리 토글: 기본 OFF, 이 기기에 기억
+try{ $('soundOn').checked = localStorage.getItem('ppg_sound')==='1'; }catch(e){}
+$('soundOn').addEventListener('change', ()=>{ try{ localStorage.setItem('ppg_sound', $('soundOn').checked?'1':'0'); }catch(e){} unlockAudio(); });
+$('startBtn').addEventListener('click', beginMeasure);
+</script>
+</body>
+</html>

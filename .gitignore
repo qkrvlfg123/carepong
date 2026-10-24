@@ -1,0 +1,15 @@
+# 인증·개인 데이터
+service_account.json
+*.json
+measurements.csv
+waveforms/
+*.log
+*.bak.py
+
+# 환경·캐시
+.venv/
+__pycache__/
+
+# MAUS 원본 (재배포 제한)
+MAUS(dataset)/
+*.zip

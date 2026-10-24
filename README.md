@@ -1,0 +1,76 @@
+# carepong-ppg — 손가락 PPG → HRV 스트레스 판정
+
+손가락 PPG에서 HRV 4피처(mean_hr · rmssd · sdnn · pnn50, 60초 창, 개인 z-score)를 뽑아 로지스틱 회귀로 고부하 점수(0~100)를 낸다. MAUS 22명 LOSO AUC **0.722**.
+
+## 폴더
+
+| 폴더 | 내용 |
+|---|---|
+| `data/` | MAUS raw → HRV 창 csv (`maus_reprocess.py` → `maus_our_*s.csv`, `maus_merge_nback.py` → `maus_hrv_*s.csv`) |
+| `model/` | 신호처리(`ppg_pipeline.py`), 판정(`stress_judge.py`), 번들 생성(`maus_build_v5.py`), 서빙 모델 `ppg_stress_base_maus_60s.pkl` |
+| `eval/` | ablation·CI, 쌍대조, 3클래스 검증, 관찰구간 스크립트와 결과 csv(기준값) |
+| `server/` | 서버(`server_sheet.py`, `Procfile`)와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
+| `docs/` | v5 보고서 |
+
+## 환경
+
+Python 3.13, `pip install -r requirements.txt` (scikit-learn **1.8.0** 고정 — pkl 저장 버전과 같아야 경고 없이 로드됨).
+
+## 재현 순서
+
+모든 스크립트는 **`data/` 폴더에서** 실행한다. 스크립트끼리 import하므로 `model/`·`eval/`을 경로에 넣는다. 출력은 `data/`에 생기고, `eval/`·`model/`에 있는 파일과 비교하면 된다.
+
+```bash
+cd data
+export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONPATH="..\model;..\eval"
+```
+
+1. **MAUS raw 다운로드 → HRV 창 csv**
+   출처: [MAUS: A Dataset for Mental Workload Assessment on N-back task Using Wearable Sensor (IEEE DataPort)](https://ieee-dataport.org/open-access/maus-dataset-mental-workload-assessment-n-back-task-using-wearable-sensor) · DOI [10.21227/q4td-yd35](https://doi.org/10.21227/q4td-yd35)
+   사용 파일: `Data/Raw_data/<피험자>/inf_ppg.csv`, `inf_resting.csv` (22명)
+   ```bash
+   python maus_reprocess.py  <raw_root>    # → maus_our_{30,60,120}s.csv  (label 0=0-back+rest, 1=2·3-back)
+   python maus_merge_nback.py <raw_root>   # → maus_hrv_{30,60,120}s.csv (nback 0/2/3/rest 보존)
+   ```
+2. **서빙 모델 생성** — 기존 pkl과 값 비교까지 출력
+   ```bash
+   python ../model/maus_build_v5.py ppg_stress_base_maus_60s.pkl ../model/ppg_stress_base_maus_60s.pkl
+   ```
+3. **ablation · CI** (창 단위 / 사람 단위 부트스트랩 1000회, seed 0)
+   ```bash
+   python ../eval/maus_feature_eval.py 60
+   python ../eval/maus_feature_eval.py 30   # 30초 비교 (0.712)
+   python ../eval/maus_window_eval.py       # 창 길이 30/60/120초 비교 (3피처)
+   ```
+4. **3클래스 검증 → 점수 → 관찰구간** (이 순서로. `maus_add_score.py`가 3클래스 예측 csv에 점수를 덧붙임)
+   ```bash
+   python ../eval/maus_3class_loso.py
+   python ../eval/maus_add_score.py
+   python ../eval/hrv_band_cutoff.py       # → hrv_band_assigned.csv
+   ```
+5. **쌍대조** (4피처 − 3피처, 사람 단위 부트스트랩)
+   ```bash
+   python ../eval/paired_diff.py 60
+   ```
+
+2026-10-24 기준 위 순서를 requirements 환경에서 돌려, 모든 출력 csv와 pkl 값이 동봉 파일과 일치함을 확인했다.
+
+## 재현되는 숫자
+
+| 항목 | 값 |
+|---|---|
+| LOSO AUC (4피처, 60초, 757창·22명) | **0.722** — 사람 단위 95% CI 0.645~0.797 (창 단위 0.683~0.760) |
+| (참고) 30초 창 LOSO AUC (4피처, 1508창·22명) | **0.712** — 사람 단위 95% CI 0.641~0.780 (창 단위 0.684~0.740) · `maus_feature_eval.py 30` |
+| HR 추가 효과 (4피처 − 3피처) | **+0.065** — 쌍대조 95% CI +0.005~+0.121, 1000회 중 98.2% 개선 |
+| 관찰구간 (SENS/SPEC 0.85) | 저 < **38.5** ≤ 관찰 < **65.7** ≤ 고 |
+| Youden 컷 (참고) | 49 |
+| 3클래스(0/2/3-back) | **기각** — macro-F1 0.36, 2-back과 3-back이 HRV로 갈리지 않음 |
+
+## 데이터
+
+MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에서 직접 받을 것). 결과 csv(`data/maus_our_60s.csv`, `maus_hrv_60s.csv`)가 들어 있으므로 2단계(학습) 이후는 원본 없이 재현된다.
+
+## 한계
+
+- 실험실 N-back 데이터(MAUS 22명) 기준. 폰 카메라 30fps 실측에 그대로 옮겨진다는 보장은 없다.
+- 관찰구간·컷은 자체 수집 데이터로 재확정 예정.
