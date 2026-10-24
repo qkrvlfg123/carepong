@@ -197,6 +197,12 @@ def _measure(data):
     wave = np.asarray(wv, dtype=float)
     trigger = str(data.get("trigger", "manual"))[:16]
     calm = data.get("personal_calm_hrv")
+    if not calm:                                   # ★ 추가: 요청에 없으면 DB에서 개인 안정 기준선 조회
+        try:
+            from hrv_baseline import get_personal_calm_hrv
+            calm = get_personal_calm_hrv(user_id)  # calm 측정 5개↑ 쌓이면 judge_stress가 자동 personal 승격
+        except Exception:
+            log.exception("개인 기준선 조회 실패 id=%s", user_id); calm = None
     # 자가보고(측정 전 O/X·1~5)·재측정 횟수
     self_ox = data.get("self_ox")        # 1=받음 / 0=안받음 / None
     self_level = data.get("self_level")  # 1~5 (5=매우 많이) / None
