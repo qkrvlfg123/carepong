@@ -109,7 +109,7 @@ s3://<S3_BUCKET>/
 ```
 - 파일 내용: `{ waveform[], fps, user_id, measurement_id, timestamp }`
 - `ppg_measure.s3_key` = `raw/ppg-waveforms/<user_id>/<measurement_id>.json` (버킷 안 전체 경로, 위 트리와 동일)
-- ⚠️ AWS 전환 시: 측정웹 `index.html`의 `DEFAULT_SERVER`와 `okServer`(허용 서버 목록)가 현재 Render 주소(`<PPG_SERVER_URL>`)만 받으므로, AWS 서버 주소가 정해지면 두 곳도 새 주소로 바꿔야 QR(`server=`)이 동작한다.
+- ⚠️ AWS 전환 시: 측정웹 `index.html`은 현재 Render 주소(`<PPG_SERVER_URL>`)만 받으므로, AWS 서버 주소가 정해지면 `DEFAULT_SERVER` 1곳만 새 주소로 바꾸면 QR(`server=`)이 동작한다(`okServer`는 자동으로 따라감). 전체 교체는 kit 2곳(`PPG_PAGE`·`PPG_SERVER`) + 측정웹 1곳 = 총 3곳.
 - **재계산용**: pNN20·CVNN·SampEn·HR표준편차·정규화 LFnu/HFnu 등은 지금 계산 안 함 → 원파형에서 RR 복원해 2차에 재계산.
 
 ---

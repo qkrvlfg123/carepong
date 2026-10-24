@@ -79,7 +79,7 @@ MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에�
 | 저장 — RDS | 새 테이블 `ppg_measure` (1분 측정당 1행): HRV 12종 + 품질지표(SQI·박동 수·아티팩트 비율) + 판정 + `s3_key`. 1차 키보드 테이블과 `user_id`로 조인 |
 | 저장 — S3 | 원파형 `s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json` |
 
-> ⚠️ **AWS 전환 시 코드 수정 필요** — `server/index.html`의 `DEFAULT_SERVER`와 `okServer`(허용 서버 목록)는 현재 Render 주소(`<PPG_SERVER_URL>`)만 받는다. QR의 `server=`만 바꾸면 동작하지 않으므로, AWS 서버 주소가 정해지면 이 두 곳도 새 주소로 바꿀 것. (주소 미정이라 지금 코드는 그대로 둠)
+> ⚠️ **AWS 전환 시 코드 수정 필요** — `server/index.html`은 현재 Render 주소(`<PPG_SERVER_URL>`)만 받는다. QR의 `server=`만 바꾸면 동작하지 않으므로, AWS 서버 주소가 정해지면 `index.html`의 `DEFAULT_SERVER` **1곳만** 새 주소로 바꿀 것(`okServer`는 `DEFAULT_SERVER`와 비교하므로 자동으로 따라감). 전체 교체는 kit 2곳(`PPG_PAGE`·`PPG_SERVER`) + 측정웹 1곳 = **총 3곳** — 아래 배포 순서 5. (주소 미정이라 지금 코드는 그대로 둠)
 
 상세(입출력 JSON, 컬럼 타입, 백엔드 작업 목록): [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md)
 
@@ -89,9 +89,9 @@ MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에�
 2. **`server/ppg_measure.sql`을 RDS(PostgreSQL)에 실행** — 예: `psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql`
 3. **`pip install -r requirements.txt`** (저장소 루트 파일. `psycopg2-binary`·`boto3`·`python-dotenv` 포함)
 4. **`python server_rds.py`** — `server/`에 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·`ppg_stress_base_maus_60s.pkl`을 복사한 뒤 `server/`에서 실행. 상시 운영은 `gunicorn -b 0.0.0.0:5000 server_rds:app`. `GET /health`에서 `model_loaded`·`db`·`s3_bucket`이 모두 true인지 확인.
-5. **주소 4곳 교체** (AWS 서버 주소 확정 후)
+5. **주소 3곳 교체** (AWS 서버 주소 확정 후) — kit 2곳 + 측정웹 1곳
    - kit `pillymon.py`: ① `PPG_PAGE` → 새 Vercel 주소(`carepong-ppg`) ② `PPG_SERVER` → AWS 서버 주소 (+ 최신 kit은 `QR_TYPES = ()`라 QR이 꺼져 있으니 다시 켤 것)
-   - `server/index.html`: ③ `DEFAULT_SERVER` → AWS 서버 주소 ④ `okServer`(허용 서버 확인) — `DEFAULT_SERVER`와 같은지만 비교하므로 ③을 바꾸면 따라 바뀜. 교체 후 새 주소로 동작하는지 확인
+   - `server/index.html`: ③ `DEFAULT_SERVER` → AWS 서버 주소. `okServer`는 `DEFAULT_SERVER`와 같은지만 비교하므로 자동으로 따라감(수정 불필요). 교체 후 새 주소로 동작하는지 확인
 
 ## 한계
 
