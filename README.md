@@ -9,7 +9,7 @@
 | `data/` | MAUS raw → HRV 창 csv (`maus_reprocess.py` → `maus_our_*s.csv`, `maus_merge_nback.py` → `maus_hrv_*s.csv`) |
 | `model/` | 신호처리(`ppg_pipeline.py`), 판정(`stress_judge.py`), 번들 생성(`maus_build_v5.py`), 서빙 모델 `ppg_stress_base_maus_60s.pkl` |
 | `eval/` | ablation·CI, 쌍대조, 3클래스 검증, 관찰구간 스크립트와 결과 csv(기준값) |
-| `server/` | 서버(`server_sheet.py`, `Procfile`)와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
+| `server/` | 서버 — 2차 AWS용 `server_rds.py`(RDS+S3)·`ppg_measure.sql`·`.env.example`, 1차 Render용 `server_sheet.py`(구글시트)·`Procfile` — 와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
 | `docs/` | v5 보고서, 2차 입출력·저장 규격(`2차_모델입출력규격_HRV.md`) |
 
 ## 환경
@@ -82,6 +82,16 @@ MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에�
 > ⚠️ **AWS 전환 시 코드 수정 필요** — `server/index.html`의 `DEFAULT_SERVER`와 `okServer`(허용 서버 목록)는 현재 Render 주소(`<PPG_SERVER_URL>`)만 받는다. QR의 `server=`만 바꾸면 동작하지 않으므로, AWS 서버 주소가 정해지면 이 두 곳도 새 주소로 바꿀 것. (주소 미정이라 지금 코드는 그대로 둠)
 
 상세(입출력 JSON, 컬럼 타입, 백엔드 작업 목록): [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md)
+
+### 배포 순서
+
+1. **`.env` 채우기** — `server/.env.example`을 `server/.env`로 복사해 `DB_HOST/PORT/NAME/USER/PASSWORD`, `PPG_S3_BUCKET` 입력. EC2면 AWS 키 대신 IAM 역할(`s3:PutObject`)을 붙인다. `.env`는 `.gitignore`에 있어 커밋되지 않음.
+2. **`server/ppg_measure.sql`을 RDS(PostgreSQL)에 실행** — 예: `psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql`
+3. **`pip install -r requirements.txt`** (저장소 루트 파일. `psycopg2-binary`·`boto3`·`python-dotenv` 포함)
+4. **`python server_rds.py`** — `server/`에 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·`ppg_stress_base_maus_60s.pkl`을 복사한 뒤 `server/`에서 실행. 상시 운영은 `gunicorn -b 0.0.0.0:5000 server_rds:app`. `GET /health`에서 `model_loaded`·`db`·`s3_bucket`이 모두 true인지 확인.
+5. **주소 4곳 교체** (AWS 서버 주소 확정 후)
+   - kit `pillymon.py`: ① `PPG_PAGE` → 새 Vercel 주소(`carepong-ppg`) ② `PPG_SERVER` → AWS 서버 주소 (+ 최신 kit은 `QR_TYPES = ()`라 QR이 꺼져 있으니 다시 켤 것)
+   - `server/index.html`: ③ `DEFAULT_SERVER` → AWS 서버 주소 ④ `okServer`(허용 서버 확인) — `DEFAULT_SERVER`와 같은지만 비교하므로 ③을 바꾸면 따라 바뀜. 교체 후 새 주소로 동작하는지 확인
 
 ## 한계
 

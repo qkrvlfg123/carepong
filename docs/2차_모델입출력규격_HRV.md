@@ -127,9 +127,9 @@ s3://<S3_BUCKET>/
 
 ## 5. 백엔드 작업 (현 서버 → 2차)
 
-- [ ] `ppg_measure` 테이블 생성 (위 컬럼 전체)
-- [ ] S3 `raw/ppg-waveforms/` prefix에 원파형 put → `s3_key` 기록
-- [ ] `server_sheet.py` 저장부: 구글시트(HRV 5개) → **RDS insert(HRV 전체+품질) + S3 put**
+- [ ] `ppg_measure` 테이블 생성 (위 컬럼 전체) — 코드 준비됨: `server/ppg_measure.sql`
+- [ ] S3 `raw/ppg-waveforms/` prefix에 원파형 put → `s3_key` 기록 — 코드 준비됨: `server/server_rds.py`
+- [ ] `server_sheet.py` 저장부: 구글시트(HRV 5개) → **RDS insert(HRV 전체+품질) + S3 put** — 코드 준비됨: `server/server_rds.py` (실제 AWS 미연결, 가짜 DB·S3로만 검증)
 - [ ] 환경변수: `DB_*`, `PPG_S3_BUCKET=<S3_BUCKET>`
 - [ ] (2차) 개인 기준선 RDS 조회 → `judge_stress` 주입 (현재 콜드스타트만)
 

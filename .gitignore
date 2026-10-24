@@ -5,6 +5,7 @@ measurements.csv
 waveforms/
 *.log
 *.bak.py
+.env
 
 # 환경·캐시
 .venv/

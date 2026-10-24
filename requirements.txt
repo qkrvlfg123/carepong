@@ -10,3 +10,7 @@ pandas==3.1.0
 gspread==6.2.1
 google-auth==2.62.0
 gunicorn==26.2.0
+# server_rds.py (AWS: RDS PostgreSQL + S3)
+psycopg2-binary==2.9.13
+boto3==1.43.118
+python-dotenv==1.2.4
