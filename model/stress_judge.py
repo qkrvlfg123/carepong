@@ -1,46 +1,57 @@
 # -*- coding: utf-8 -*-
 """
-stress_judge.py — 손가락 PPG 스트레스 판정 함수
-================================================
-※ 이 파일은 WESAD와 무관합니다. 판정에 쓰는 모델은 MAUS로 학습한
-   ppg_stress_base_maus_60s.pkl(v5: 60초 창 · mean_hr·rmssd·sdnn·pnn50 · 컷 49) 입니다. 이 모듈은 그 모델을 불러 점수·판정을 낼 뿐입니다.
-   (예전에는 이 함수가 wesad_train.py 안에 있어 이름이 헷갈렸어요.)
+stress_judge.py — 손가락 PPG 스트레스 판정 함수  (shrinkage 개인화 버전)
+========================================================================
+※ 판정 모델은 MAUS 학습 ppg_stress_base_maus_60s.pkl(v5: 60초 · mean_hr·rmssd·sdnn·pnn50).
+   이 모듈은 그 모델로 점수·판정을 냄.
+
+[변경점 — 콜드→개인 "서서히"(shrinkage)]
+  이전: 안정 측정 n<5면 콜드(100% 인구), n≥5면 개인(100% 본인)으로 **딱 끊김**.
+  변경: w = n/(n+k) 로 **점진 블렌드**. n 적으면 인구에 가깝고, 쌓일수록 본인에 가까움.
+        - mu = w·개인평균 + (1-w)·인구평균
+        - sd = w·개인표준편차 + (1-w)·인구표준편차   (얇을 땐 인구로 당겨 안정화)
+        - 키보드(kbd_personalize)와 같은 원리. 버전업 없이 데이터 쌓일수록 개인화.
+  k(shrink_k)는 "반반 지점"(안정 측정 수). 번들에 없으면 기본 10 (≈ 안정측정 10개에서 50:50).
+  ※ 모델 재학습 불필요 — 입력 정규화 방식만 바뀜(모델은 pop_stats 그대로 사용).
 
 judge_stress(hrv, bundle_path, personal_calm_hrv):
-  hrv               : ppg_pipeline.process_ppg(...)["hrv"]  (이번 측정)
-  bundle_path       : 학습된 모델 파일 (기본 ppg_stress_base_maus_60s.pkl = v5. 옛 ppg_stress_base_maus.pkl = v3 폴백, 컷 53)
-  personal_calm_hrv : 그 유저의 '차분한(baseline)' 측정 HRV 딕셔너리 리스트. 없으면 콜드스타트.
-  반환: {score(0~100), verdict(confirm|observe|deny), used_reference(personal|coldstart|absolute),
-         cutoff, model_version}
+  personal_calm_hrv : 그 유저 '안정(baseline)' 측정 HRV 딕셔너리 리스트. 없으면 콜드스타트.
+  반환: {score, verdict, used_reference(personal|coldstart|absolute), cutoff, model_version}
 """
 import numpy as np
 
-BAND_LOW, BAND_HIGH = 38.5, 65.7   # v5, SENS/SPEC 0.85, 데이터 산출 (HRV_관찰구간_결과.md)
+BAND_LOW, BAND_HIGH = 38.5, 65.7   # v5, SENS/SPEC 0.85
 
 
 def judge_stress(hrv: dict, bundle_path: str = "ppg_stress_base_maus_60s.pkl",
                  personal_calm_hrv: list | None = None) -> dict:
     import joblib
     b = joblib.load(bundle_path)
-    x = np.array([hrv[f] for f in b["features"]], dtype=float)
+    feats = b["features"]
+    x = np.array([hrv[f] for f in feats], dtype=float)
 
     if b.get("mode") == "personal":
-        n = len(personal_calm_hrv or [])
-        if n >= b.get("min_personal_n", 5):
-            calm = np.array([[c[f] for f in b["features"]] for c in personal_calm_hrv], dtype=float)
-            mu, sd = calm.mean(0), calm.std(0); sd[sd == 0] = 1.0
-            used = "personal"
-        else:  # 콜드스타트: 인구 평균/표준편차 사용 (첫날부터 작동)
-            mu = np.array([b["pop_stats"][f][0] for f in b["features"]])
-            sd = np.array([b["pop_stats"][f][1] for f in b["features"]])
-            used = "coldstart"
+        pop_mu = np.array([b["pop_stats"][f][0] for f in feats], dtype=float)
+        pop_sd = np.array([b["pop_stats"][f][1] for f in feats], dtype=float)
+        calm = personal_calm_hrv or []
+        n = len(calm)
+        k = b.get("shrink_k", 10)                       # 반반 지점(안정 측정 수)
+        if n > 0:
+            cm = np.array([[c[f] for f in feats] for c in calm], dtype=float)
+            u_mu, u_sd = cm.mean(0), cm.std(0)
+            w = n / (n + k)                             # 개인 비중 (n 커질수록 →1)
+            mu = w * u_mu + (1.0 - w) * pop_mu          # 평균: 개인↔인구 점진 블렌드
+            sd = w * u_sd + (1.0 - w) * pop_sd          # 표준편차도 점진 블렌드
+            used = "personal" if w >= 0.5 else "coldstart"   # 표시용 라벨
+        else:
+            mu, sd, used = pop_mu, pop_sd, "coldstart"  # 데이터 0 → 인구 공통
+        sd = np.where(sd == 0, 1.0, sd)
         x = (x - mu) / sd
     else:
         used = "absolute"
 
     p = float(b["model"].predict_proba(x.reshape(1, -1))[0, 1])
     score = round(p * 100)
-    # 관찰구간은 개입 보류 — 1차 키보드 층과 동일(확신 없으면 관찰). 컷 49(cutoff)는 참고용.
     verdict = "confirm" if score >= BAND_HIGH else ("observe" if score >= BAND_LOW else "deny")
     return {"score": score,
             "verdict": verdict,
