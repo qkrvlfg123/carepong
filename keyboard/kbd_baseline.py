@@ -75,25 +75,10 @@ def _db():
         password=os.environ.get("DB_PASSWORD","").strip(), connect_timeout=10)
 
 
-# ── 실사용자 필터 (자동화 테스트·품질이상 제외) ───────────────────────
+# ── 실사용자 필터 ──────────────────────────────────────────────────
+# 자동화 테스트 제외 = 실제 규칙 windows.session_id LIKE 'ses_smoke_%' (SQL에서 거름).
+# 품질이상(중복 과다) 계정은 user_id 프리픽스로 추가 제외.
 QUALITY_EXCLUDE_PREFIX = ('<ACCOUNT_PREFIX>',)   # 중복 과다 계정(혜윤 학원PC) 등 품질 제외
-def _is_auto(dev):
-    d = str(dev).lower()
-    return any(p in d for p in ['smoke','qa-test','qa_test','raw-','probe','unknown',
-                                'cp-test','cp-zz','zz','integration','simulation'])
-def _real_users(conn):
-    """users 테이블에서 자동화·품질이상 뺀 실사용자 user_id 집합. (글로벌·기준선은 이들만)"""
-    with conn.cursor() as cur:
-        cur.execute("SELECT user_id, device_id FROM users")   # 컬럼명 환경 맞게(device_id 없으면 cp_number)
-        us = cur.fetchall()
-    real = set()
-    for uid, dev in us:
-        if _is_auto(dev):                                     # 자동화 테스트 제외
-            continue
-        if str(uid).startswith(QUALITY_EXCLUDE_PREFIX):       # 품질이상 제외
-            continue
-        real.add(str(uid))
-    return real
 
 
 def _expand(features):
@@ -106,18 +91,19 @@ def _expand(features):
 def main():
     import numpy as np
     conn = _db()
-    real = _real_users(conn)                                  # 실사용자(자동화·품질이상 제외)
     with conn, conn.cursor() as cur:
         cur.execute(DDL)
-        # 활동 창만(무활동 제외). features jsonb 통째로 받아 파이썬에서 펼침.
-        cur.execute("SELECT user_id, features FROM windows WHERE activity_zero = false")
+        # 활동 창만(무활동 제외) + 자동화 세션(ses_smoke_) 제외. features jsonb 통째로 받아 펼침.
+        cur.execute(
+            "SELECT user_id, features FROM windows "
+            "WHERE activity_zero = false AND session_id NOT LIKE 'ses_smoke_%'")
         rows = cur.fetchall()
 
     from collections import defaultdict
     by_user = defaultdict(list); allv = []
     skipped = 0
     for uid, feats in rows:
-        if str(uid) not in real:                              # ★ 자동화·품질이상 계정 건너뜀
+        if str(uid).startswith(QUALITY_EXCLUDE_PREFIX):       # 품질이상 계정 제외
             skipped += 1
             continue
         v = _expand(feats)

@@ -35,7 +35,7 @@ psql "postgresql://<user>:<pw>@<rds-endpoint>:5432/carepong" -f schema/ddl.sql
 ```
 생성: `kbd_personal_baseline`, `kbd_global_seed`, `ppg_measure`, `hrv_personal_baseline`.
 
-- **컬럼명 확인 필수**: 코드는 `windows(user_id, window_start, features, activity_zero)`, `self_reports(user_id, shown_at, answered_at, status, trigger, answer_bool)`, `users(user_id, device_id)`, `ppg_measure(user_id, measured_at, status, grade, mean_hr, rmssd, sdnn, pnn50)` 가정. 실제와 다르면 각 파일 상단 `COL_*` 상수만 수정.
+- **컬럼명은 `schema/SCHEMA-NOTES.md`에 실제 자료와 대조해 정리함.** windows·ppg_measure는 ✅ 확인됨(ppg_measure는 `timestamp`·`s3_key`), self_reports만 라이브 대조 필요. 키보드 기준선 테이블명은 회의 결정사항.
 - `ppg_measure`에서 **status='ok' AND grade='저' = 안정(baseline) HRV**.
 
 ## 2. EC2 — 키보드 모델 서버 (키보드 모델 담당 + 인프라)
