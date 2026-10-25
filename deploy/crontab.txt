@@ -1,0 +1,8 @@
+# 케어퐁 2차 자동화 cron (EC2) — crontab -e 에 추가
+# 로그 폴더 먼저: sudo mkdir -p /var/log/carepong && sudo chown ec2-user /var/log/carepong
+
+# 키보드 개인/전체 기준선: 매일 새벽 4:00 (업무시간 전)
+0 4 * * *   /home/ec2-user/carepong-automation/keyboard/run_kbd_baseline.sh
+
+# (선택) HRV 개인 기준선 모니터링: 매일 새벽 4:30
+30 4 * * *  /home/ec2-user/carepong-automation/hrv/run_hrv_baseline.sh
