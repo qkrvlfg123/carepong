@@ -11,6 +11,7 @@
 | Method | Path | 설명 |
 | --- | --- | --- |
 | **POST** | `/measure` | 원파형 → HRV 계산 → 판정(저/관찰/고) → RDS·S3 저장 → 결과 반환 |
+| **GET** | `/latest` | user_id의 **가장 최근 측정 결과** 조회 → 데스크탑 앱이 측정 완료 감지(폴링)용 |
 | GET | `/health` | 모델·DB·S3 상태 |
 | GET | `/docs` | Swagger UI (자동 생성) |
 | GET | `/` | 작동 확인 텍스트 |
@@ -62,6 +63,62 @@
 | 입력 오류 (ID 형식·fps·waveform·JSON 아님) | **400** | `{ "status": "invalid", "message": "..." }` |
 | 본문 1MB 초과 | **413** | `{ "status": "invalid", "message": "요청이 1MB를 넘습니다" }` |
 | 처리 중 오류 | 200 | `{ "status": "error", "message": "...", "id": "..." }` |
+
+---
+
+## 2-B. `GET /latest` — 측정 완료 감지 (데스크탑 앱 폴링용)
+
+> **왜 필요한가:** 폰(측정웹)과 데스크탑(일렉트론) 앱은 서로 직접 통신하지 않는다. 폰은 `/measure` 결과를 자기 화면에만 받고, 앱은 "폰이 측정을 끝냈는지" 알 창구가 없다. 이 엔드포인트로 앱이 서버에 최신 결과를 물어봐(폴링) **완료를 감지**하고 → 명상/호흡 화면으로 자동 전환한다.
+
+### 요청
+```
+GET /latest?user_id=CP-0A1B2C3D
+```
+- `user_id` 필수, 형식 `^CP-[0-9A-F]{8}$` (POST /measure와 동일).
+
+### 응답 — `application/json` (HTTP 200)
+
+**결과 있음:**
+```json
+{
+  "found": true,
+  "id": "a1b2c3d4e5f6",
+  "timestamp": "2026-10-26T15:30:12+09:00",
+  "status": "ok",
+  "score": 52,
+  "grade": "관찰",
+  "verdict": "observe",
+  "used_reference": "coldstart"
+}
+```
+**아직 측정 없음:**
+```json
+{ "found": false }
+```
+- `status != ok`(저품질 등)여도 그대로 반환 → 앱은 "측정은 끝났으나 재측정 필요"로 처리.
+
+### 구현 — RDS 조회 1개 (쓰기 없음)
+```sql
+SELECT id, timestamp, status, score, grade, verdict, used_reference
+FROM ppg_measure
+WHERE user_id = :user_id
+ORDER BY timestamp DESC
+LIMIT 1;
+```
+- 저장은 이미 `/measure`가 전담 → 여기선 **읽기 전용 쿼리 하나** 추가면 끝.
+- **CORS**: 이 엔드포인트는 브라우저가 아니라 **일렉트론 앱(네이티브)**이 호출 → `ALLOWED_ORIGIN` 제약과 무관.
+- **인증**: `/measure`와 동일하게 현재는 `user_id` 신뢰(내부 테스터 단계). 추후 토큰 인증 시 함께 적용.
+
+### 앱(일렉트론) 사용 흐름
+```
+① QR 띄우기 직전   : GET /latest 1회 → 현재 최신 id를 "기준값"으로 저장
+② QR 표시          : 사용자가 폰으로 스캔 & 1분 측정 (폰 → POST /measure → 저장)
+③ 폴링             : GET /latest 를 3~5초 간격 반복
+④ 완료 감지        : 돌아온 id ≠ 기준값 (+status=ok) → 새 측정 완료 → score/grade 획득
+⑤ 전환             : 명상/호흡 화면으로 자동 전환 (+점수 표시)
+⑥ 타임아웃(2~3분)  : 새 결과 없으면 안내 후 명상/호흡으로
+```
+> 기준값(①) 비교는 "오늘 아까 잰 결과"와 새 측정을 구분하기 위함. 더 엄격히 하려면 QR에 세션토큰을 심어 `session_id`로 조회하는 방식도 가능(단, QR·측정웹·서버 3곳 수정 필요 → 현재는 user_id 방식이 경제적).
 
 ---
 
