@@ -108,6 +108,16 @@ canvas#wave{ width:100%; height:64px; display:block; }
 .state-banner .sb-main{ font-size:20px; font-weight:800; letter-spacing:-.4px; line-height:1.3; }
 .state-banner .sb-sub{ font-size:12.5px; margin-top:7px; line-height:1.55; opacity:.92; }
 .metric-wide{ margin-bottom:14px; }
+.stress-hero{ border-radius:var(--r); padding:16px 16px 18px; margin-bottom:14px; text-align:center; color:#fff; box-shadow:var(--shadow-sm); }
+.stress-hero .sh-cap{ font-size:16px; font-weight:800; letter-spacing:.2px; text-shadow:0 1px 2px rgba(0,0,0,.15); }
+.stress-hero .sh-num{ font-size:46px; font-weight:800; line-height:1.05; margin-top:4px; }
+.stress-hero .sh-num .sh-max{ font-size:16px; font-weight:700; opacity:.72; }
+.stress-hero .sh-lvl{ display:inline-flex; align-items:center; gap:6px; margin-top:9px; background:rgba(255,255,255,.22); padding:5px 14px; border-radius:999px; font-size:15px; font-weight:800; }
+.hrcard{ background:var(--card); border:1px solid var(--line); border-radius:var(--r-sm); padding:14px 16px; display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; box-shadow:var(--shadow-sm); }
+.hrcard .lab{ font-size:12px; color:var(--mut); }
+.hrcard .val{ font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.5px; }
+.hrcard .val .u{ font-size:12px; font-weight:600; color:var(--mut); }
+.hrcard .mbadge{ font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; background:var(--main-soft); color:var(--main-d); }
 .tip{ background:var(--card); border-radius:var(--r); padding:14px 16px; box-shadow:var(--shadow-sm); margin-bottom:12px; }
 .tip .th{ font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:7px; margin-bottom:4px; }
 .tip p{ font-size:12.5px; color:var(--body); margin:0; line-height:1.5; }
@@ -221,22 +231,17 @@ video{ display:none; }
       <h2 id="doneTitle">측정 완료</h2>
       <p id="doneSub">플래시 꺼짐 · 오늘의 기록에 반영 완료</p>
     </div>
-    <!-- 상태 배너 (메인 결과) -->
-    <div class="state-banner" id="stateBanner" style="display:none">
-      <div class="sb-main"><span id="stateEmoji">·</span> <span id="grade">–</span></div>
-      <div class="sb-sub" id="stateSub"></div>
+    <!-- 스트레스 점수 (메인 결과 · 색) -->
+    <div class="stress-hero" id="stressHero" style="display:none">
+      <div class="sh-cap">스트레스 점수</div>
+      <div class="sh-num"><span id="scoreNum">–</span><span class="sh-max"> /100</span></div>
+      <div class="sh-lvl"><span id="lvlEmoji">·</span> <span id="lvlText">–</span></div>
     </div>
-    <!-- 심박수 + 회복 점수 -->
-    <div class="metrics">
-      <div class="metric">
-        <div class="lab">심박수</div>
-        <div class="val"><span id="hr">–</span> <span class="u">bpm</span></div>
-        <div class="mbadge" id="hrBadge" style="display:none">안정 범위</div>
-      </div>
-      <div class="metric" id="recoverCard" style="display:none">
-        <div class="lab">회복 점수</div>
-        <div class="val"><span id="recover">–</span></div>
-      </div>
+    <!-- 심박수 -->
+    <div class="hrcard">
+      <div class="lab">심박수</div>
+      <div class="val"><span id="hr">–</span> <span class="u">bpm</span></div>
+      <div class="mbadge" id="hrBadge" style="display:none">안정 범위</div>
     </div>
     <div class="tip">
       <div class="th">💡 정확도 올리기</div>
@@ -545,35 +550,32 @@ function showResult(hr, ok, failMsg, note, gradeText, scoreVal){
     $('doneTitle').textContent='다시 측정해주세요';
     $('doneSub').textContent=failMsg||'신호가 약해요';
     $('hr').textContent='–'; $('hrBadge').style.display='none';
-    $('stateBanner').style.display='none'; $('recoverCard').style.display='none';
+    $('stressHero').style.display='none';
     $('quality').textContent='아래 “다시 측정”을 눌러주세요. 렌즈를 완전히 덮고, 세게 누르지 말고 가만히.';
   }else{
     setStatus('측정 완료 🎉','ok');
     $('doneTitle').textContent='측정 완료';
     $('doneSub').textContent='플래시 꺼짐 · 오늘의 기록에 반영 완료';
     $('hr').textContent = hr!=null? hr : '–';
-    if(hr!=null){ $('hrBadge').style.display='inline-block'; $('hrBadge').textContent = (hr>=50&&hr<=100)?'안정 범위':'참고'; }
+    if(hr!=null){ const hb=$('hrBadge'); hb.style.display='inline-block';
+      if(hr>=50&&hr<=100){ hb.textContent='안정 범위'; hb.style.background='var(--main-soft)'; hb.style.color='var(--main-d)'; }
+      else { hb.textContent='참고'; hb.style.background='#FBE4E0'; hb.style.color='#C9452F'; } }
     else $('hrBadge').style.display='none';
-    // 등급 → 상태 배너 (메인+서브). 가운데(관찰)는 '살짝 긴장했을 수 있어요' — 단정 X, 연속값·불확실 둘 다 담음
-    const GRADE_VIEW = {
-      '저':   ['여유로워요','😌','지금은 편안한 상태예요','var(--main-d)','var(--main-soft)'],
-      '관찰': ['살짝 긴장했을 수 있어요','😮‍💨','편함과 긴장 사이예요 — 잠깐 쉬거나 다시 재볼까요?','#B7791F','#FEF4E6'],
-      '고':   ['주의가 필요해요','⚠️','스트레스가 높아요 — 잠시 쉬어가요','var(--red-d)','#FDECEA'],
+    // 등급 → 스트레스 점수 히어로 (색: 저→초록/관찰→주황/고→빨강). 스트레스 점수는 높을수록 나쁨.
+    const STRESS_VIEW = {
+      '저':   ['낮음','😌','#1FA463'],
+      '관찰': ['중간','😐','#E39125'],
+      '고':   ['높음','😣','#DD4B39'],
     };
-    const gv = GRADE_VIEW[gradeText];
-    if(gv){
-      $('stateEmoji').textContent=gv[1]; $('grade').textContent=gv[0]; $('stateSub').textContent=gv[2];
-      $('stateBanner').style.color=gv[3]; $('stateBanner').style.background=gv[4];
-      $('stateBanner').style.display='block';
+    const sv = STRESS_VIEW[gradeText];
+    if(sv){
+      $('scoreNum').textContent = (scoreVal!=null && isFinite(scoreVal)) ? Math.max(0,Math.min(100,Math.round(scoreVal))) : '–';
+      $('lvlEmoji').textContent = sv[1];
+      $('lvlText').textContent  = sv[0];
+      $('stressHero').style.background = sv[2];
+      $('stressHero').style.display = 'block';
     } else {
-      $('stateBanner').style.display='none';   // 서버 판정 없으면(심박수만) 배너 숨김
-    }
-    // 회복 점수 = 100 − 스트레스(과부하) 점수. 서버 점수 있을 때만. (높을수록 좋음)
-    if(scoreVal!=null && isFinite(scoreVal)){
-      $('recover').textContent = Math.max(0, Math.min(100, Math.round(100 - scoreVal)));
-      $('recoverCard').style.display='block';
-    } else {
-      $('recoverCard').style.display='none';
+      $('stressHero').style.display = 'none';   // 서버 판정 없으면(심박수만) 숨김
     }
     $('quality').textContent = note||'측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다.';
   }
