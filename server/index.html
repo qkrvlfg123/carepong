@@ -224,11 +224,17 @@ video{ display:none; }
       <div class="sb-main"><span id="stateEmoji">·</span> <span id="grade">–</span></div>
       <div class="sb-sub" id="stateSub"></div>
     </div>
-    <!-- 심박수 -->
-    <div class="metric metric-wide">
-      <div class="lab">심박수</div>
-      <div class="val"><span id="hr">–</span> <span class="u">bpm</span></div>
-      <div class="mbadge" id="hrBadge" style="display:none">안정 범위</div>
+    <!-- 심박수 + 회복 점수 -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="lab">심박수</div>
+        <div class="val"><span id="hr">–</span> <span class="u">bpm</span></div>
+        <div class="mbadge" id="hrBadge" style="display:none">안정 범위</div>
+      </div>
+      <div class="metric" id="recoverCard" style="display:none">
+        <div class="lab">회복 점수</div>
+        <div class="val"><span id="recover">–</span></div>
+      </div>
     </div>
     <div class="tip">
       <div class="th">💡 정확도 올리기</div>
@@ -495,7 +501,7 @@ async function finish(){
     const j=await r.json();
     if(j.status==='ok'){
       bumpToday();
-      showResult(localHR,true,null,'측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다. 아침 측정을 권장해요.', j.grade||'—');
+      showResult(localHR,true,null,'측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다. 아침 측정을 권장해요.', j.grade||'—', j.score);
     }else if(j.status==='low_quality'||j.status==='insufficient_beats'){
       showResult(localHR,false,'신호 품질 부족(서버) — 다시');
     }else{
@@ -529,7 +535,7 @@ function interp(i,xs,ys){ if(i<=xs[0])return ys[0]; if(i>=xs[xs.length-1])return
 function median(a){ const b=a.slice().sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; }
 
 // ── 결과 표시 ──
-function showResult(hr, ok, failMsg, note, gradeText){
+function showResult(hr, ok, failMsg, note, gradeText, scoreVal){
   showScreen('result');
   $('startBtn').disabled=false;
   if(!ok){
@@ -537,7 +543,7 @@ function showResult(hr, ok, failMsg, note, gradeText){
     $('doneTitle').textContent='다시 측정해주세요';
     $('doneSub').textContent=failMsg||'신호가 약해요';
     $('hr').textContent='–'; $('hrBadge').style.display='none';
-    $('stateBanner').style.display='none';
+    $('stateBanner').style.display='none'; $('recoverCard').style.display='none';
     $('quality').textContent='아래 “다시 측정”을 눌러주세요. 렌즈를 완전히 덮고, 세게 누르지 말고 가만히.';
   }else{
     setStatus('측정 완료 🎉','ok');
@@ -559,6 +565,13 @@ function showResult(hr, ok, failMsg, note, gradeText){
       $('stateBanner').style.display='block';
     } else {
       $('stateBanner').style.display='none';   // 서버 판정 없으면(심박수만) 배너 숨김
+    }
+    // 회복 점수 = 100 − 스트레스(과부하) 점수. 서버 점수 있을 때만. (높을수록 좋음)
+    if(scoreVal!=null && isFinite(scoreVal)){
+      $('recover').textContent = Math.max(0, Math.min(100, Math.round(100 - scoreVal)));
+      $('recoverCard').style.display='block';
+    } else {
+      $('recoverCard').style.display='none';
     }
     $('quality').textContent = note||'측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다.';
   }
