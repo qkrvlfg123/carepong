@@ -13,7 +13,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: "3.11.9"
+        value: "3.13.4"
       - key: ALLOWED_ORIGIN
         value: <MEASURE_WEB_URL>
       # ↓ RDS·S3 저장(2단계)용 — Render 대시보드에서 값 추가 (비밀값은 yaml에 넣지 말 것)
