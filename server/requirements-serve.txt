@@ -1,9 +1,9 @@
 # server_rds.py 서빙 전용 (EC2). 서빙 모델 pkl이 scikit-learn 1.8.0으로 저장됨 → 버전 고정
-# Python 3.11 이상 필요 (numpy 2.5 / scipy 1.18 / scikit-learn 1.8)
+# Python 3.11 (numpy 2.4.6 / scipy 1.17.1 / scikit-learn 1.8.0 — pkl 저장 버전)
 fastapi==0.162.0
 uvicorn==0.54.0
-numpy==2.5.4
-scipy==1.18.1
+numpy==2.4.6
+scipy==1.17.1
 scikit-learn==1.8.0
 joblib==1.6.0
 psycopg2-binary==2.9.13
