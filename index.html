@@ -210,7 +210,7 @@ video{ display:none; }
         <div class="cu">초 남았어요</div>
       </div>
     </div>
-    <div class="breathLine" id="breathText">편하게 호흡 · 손끝 고정 🤚</div>
+    <div class="breathLine" id="breathText">평소대로 호흡하세요 · 손끝 고정 🤚</div>
     <div class="sigCard">
       <div class="sh">💗 심장 신호 수신 중</div>
       <canvas id="wave" width="440" height="64"></canvas>
@@ -286,7 +286,7 @@ function showScreen(name){
   $('measureScreen').style.display = name==='measure' ? 'flex' : 'none';
   $('resultScreen').style.display = name==='result' ? 'block' : 'none';
   const t=$('appTitle');
-  t.innerHTML = name==='measure' ? '측정 중<small>편하게 호흡하세요</small>'
+  t.innerHTML = name==='measure' ? '측정 중<small>평소대로 호흡하세요</small>'
              : name==='result' ? '측정 완료<small>수고했어요</small>'
              : escHtml(PET)+'의 1분컷 스트레스체크<small>손가락 PPG · 1분 측정</small>';
 }
@@ -352,7 +352,7 @@ function loop(){
     if(s.contact){
       if(w>=WARMUP && pulseOK!==true) setStatus('맥박 찾는 중… 힘 빼고 가만히','wait');
       else setStatus('좋아요 — 그대로 유지','ok');
-      if(w>=WARMUP && pulseOK===true){ phase='measure'; t0=performance.now(); $('breathText').textContent='🫁 천천히 들이쉬세요'; }
+      if(w>=WARMUP && pulseOK===true){ phase='measure'; t0=performance.now(); $('breathText').textContent='🫁 평소대로 호흡하세요'; }
     }else{
       setStatus('손가락으로 카메라를 덮어주세요','wait'); warmT0=performance.now();
     }
@@ -459,9 +459,7 @@ function bridgeSpans(){
   }
 }
 function breathe(now){
-  const p=(now % (BREATH*2))/(BREATH*2);
-  const txt = p<0.5 ? '🫁 천천히 들이쉬세요' : '😮‍💨 천천히 내쉬세요';
-  if(phase==='measure') $('breathText').textContent=txt;
+  if(phase==='measure') $('breathText').textContent='🫁 평소대로 호흡하세요';
 }
 function flash(msg,color){}
 function drawWave(contact){
