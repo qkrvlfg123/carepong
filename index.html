@@ -524,11 +524,11 @@ function upsample(x,f){ const o=[]; for(let i=0;i<x.length-1;i++){ for(let k=0;k
 function detectPeaks(s,fs){
   const ma=movavg(s,Math.round(fs*0.75));
   const pass=(minD,thr)=>{ const p=[]; for(let i=1;i<s.length-1;i++){ if(s[i]>s[i-1]&&s[i]>=s[i+1]&&s[i]>ma[i]+thr){ if(p.length===0||i-p[p.length-1]>=minD) p.push(i); else if(s[i]>s[p[p.length-1]]) p[p.length-1]=i; } } return p; };
-  const p1=pass(Math.round(fs*0.30),0.15);
+  const p1=pass(Math.round(fs*0.30),0.08);   // 폰 카메라 약신호용 완화 (0.15→0.08)
   if(p1.length<4) return p1;
   const rr1=[]; for(let i=1;i<p1.length;i++) rr1.push(p1[i]-p1[i-1]);
   const medRR=median(rr1), refr=Math.max(Math.round(fs*0.28), Math.round(medRR*0.40));
-  return pass(refr,0.12);
+  return pass(refr,0.06);                     // 정제 임계도 완화 (0.12→0.06)
 }
 function correctRR(rr){ const n0=rr.length; if(n0<3) return {rr:rr.filter(x=>x>=300&&x<=1500),removedRatio:0};
   let art=rr.map(x=>x<300||x>1500);
