@@ -658,5 +658,30 @@ $('stopBtn').addEventListener('click', ()=>{ running=false; cancelAnimationFrame
 
 showScreen('ready');
 </script>
+<script>
+/* 삼성인터넷 등 비(非)크롬 안드로이드에서 '크롬으로 열기' 버튼 — 측정 안정성 ↑.
+   (웹은 스스로 다른 브라우저로 자동전환 불가 → 사용자 탭 1회로 크롬 인텐트 실행) */
+(function(){
+  try{
+    var ua = navigator.userAgent||'';
+    var isAndroid = /Android/i.test(ua);
+    var isSamsung = /SamsungBrowser/i.test(ua);
+    if(!(isAndroid && isSamsung)) return;
+    var bar=document.createElement('div');
+    bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#2b2f44;color:#fff;'
+      +'padding:12px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between;'
+      +'font-size:13.5px;box-shadow:0 -2px 10px rgba(0,0,0,.25)';
+    var msg=document.createElement('span'); msg.textContent='측정은 크롬에서 더 잘 돼요';
+    var btn=document.createElement('button'); btn.textContent='크롬으로 열기';
+    btn.style.cssText='background:#fff;color:#2b2f44;border:none;border-radius:9px;padding:9px 16px;'
+      +'font-weight:800;font-size:14px;white-space:nowrap';
+    btn.onclick=function(){
+      var u=location.host+location.pathname+location.search;
+      location.href='intent://'+u+'#Intent;scheme=https;package=com.android.chrome;end';
+    };
+    bar.appendChild(msg); bar.appendChild(btn); document.body.appendChild(bar);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
