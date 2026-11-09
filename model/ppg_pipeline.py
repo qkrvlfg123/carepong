@@ -104,7 +104,9 @@ def compute_sqi(sig: np.ndarray, fs: float) -> dict:
     dom_f = float(f[band][np.argmax(pxx[band])]) if band.any() else 0.0
     hr_est = dom_f * 60.0
 
-    is_valid = (skew > 0.0) and (band_ratio > 0.5) and (40 <= hr_est <= 180)
+    # 폰 카메라 PPG용 완화 임계 (임상 접촉식 기준은 폰에서 과하게 거절됨).
+    # 심박 타당성(40~180)을 주 게이트로, 왜도/대역비는 완화. 데모 측정 성공률 우선.
+    is_valid = (skew > -1.5) and (band_ratio > 0.2) and (40 <= hr_est <= 180)
     return {
         "skew_sqi": skew,
         "band_power_ratio": band_ratio,
@@ -137,7 +139,7 @@ def compute_rr(peaks: np.ndarray, fs: float) -> np.ndarray:
     return np.diff(peak_times) * 1000.0  # ms
 
 
-def correct_rr(rr_ms: np.ndarray, tol: float = 0.25, reject_ratio: float = 0.30):
+def correct_rr(rr_ms: np.ndarray, tol: float = 0.25, reject_ratio: float = 0.50):
     """RR 아티팩트 보정 (Kubios 계열, 보간 방식).
 
     핵심 개선: 아티팩트를 '삭제'하지 않고 '보간'한다.
@@ -147,7 +149,7 @@ def correct_rr(rr_ms: np.ndarray, tol: float = 0.25, reject_ratio: float = 0.30)
     1) 생리 범위: [300, 1500] ms (40~200 bpm). 밖은 아티팩트로 표시.
     2) 국소 중앙값 대비 tol(25%) 이상 이탈 박동을 2회 반복 탐지.
     3) 아티팩트를 이웃 정상 박동에서 선형 보간해 대체.
-    4) 아티팩트 비율이 reject_ratio(30%) 초과면 rejected=True (창 통째 폐기 대상).
+    4) 아티팩트 비율이 reject_ratio(50%, 폰 완화) 초과면 rejected=True (창 통째 폐기 대상).
 
     반환: (보정된 RR, {n_removed, removed_ratio, rejected})
     """
