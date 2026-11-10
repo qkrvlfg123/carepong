@@ -245,7 +245,7 @@ video{ display:none; }
     </div>
     <div class="tip">
       <div class="th">💡 정확도 올리기</div>
-      <p id="quality">측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다. 아침 측정을 권장해요.</p>
+      <p id="quality">측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다.</p>
     </div>
     <button class="btn-main" id="againBtn">다시 측정</button>
     <div class="foot">결과는 참고용입니다. 이상이 계속되면 병원과 상담해주세요.</div>
@@ -506,7 +506,7 @@ async function finish(){
     const j=await r.json();
     if(j.status==='ok'){
       bumpToday();
-      showResult(localHR,true,null,'측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다. 아침 측정을 권장해요.', j.grade||'—', j.score);
+      showResult(localHR,true,null,'측정을 쌓을수록 개인 기준선이 정교해져 결과가 더 정확해집니다.', j.grade||'—', j.score);
     }else if(j.status==='low_quality'||j.status==='insufficient_beats'){
       showResult(localHR,false,'신호 품질 부족(서버) — 다시');
     }else{
