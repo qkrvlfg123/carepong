@@ -72,6 +72,12 @@ AI허브 '공감형 대화' 말뭉치(dataSetSn=71305) — 28,638 세션 / 약 2
 
 "분류는 분류 모델, 생성은 LLM" 2단 구조 + 감정조건부 전략 프롬프팅은 선행연구에 근거 — LLM 단독 감정분류의 한계, 감정 레이블 주입 시 공감 향상(RE-LLM 2026), 상담 전략 프레임(ESC Framework, ACL 2021). 원문 인용: [`03_문서/`](03_문서/).
 
+## 라이선스
+
+- 코드: [MIT](LICENSE).
+- 학습 데이터(AI허브 '공감형 대화'): 출처의 재배포 제한을 따르며 레포에 미포함.
+- 모델 가중치: 비공개, 레포에 미포함(별도 전달).
+
 ---
 
 <a id="english"></a>
@@ -137,6 +143,12 @@ AI-Hub "Empathetic Dialogue" corpus (dataSetSn=71305) — 28,638 sessions / ~221
 ## Design rationale (summary)
 
 The two-stage "classify with a classifier, generate with an LLM" structure + emotion-conditioned strategy prompting is grounded in prior work — limits of LLM-only emotion classification, empathy gains from injecting emotion labels (RE-LLM 2026), counseling strategy frameworks (ESC Framework, ACL 2021). Citations: [`03_문서/`](03_문서/).
+
+## License
+
+- Code: [MIT](LICENSE).
+- Training data (AI-Hub "Empathetic Dialogue"): governed by the source's redistribution terms, not included.
+- Model weights: private, not included (delivered separately).
 
 ---
 
