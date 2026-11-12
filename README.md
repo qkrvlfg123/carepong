@@ -1,6 +1,6 @@
 [🇰🇷 한국어](#한국어) ｜ [🇬🇧 English](#english)
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![cron](https://img.shields.io/badge/cron-batch-555555) ![personalization](https://img.shields.io/badge/personalization-shrinkage-success)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![personalization](https://img.shields.io/badge/personalization-shrinkage-success)
 
 # carepong-automation — 개인화 파이프라인 자동화
 
@@ -11,7 +11,12 @@ shrinkage 개인화 배치·실시간 코드 · shrinkage personalization batch 
 <a id="한국어"></a>
 # 🇰🇷 한국어
 
-## 구조 (핵심 원리)
+## 개요
+
+1차 재분석 결과를 반영한 2차 서빙·개인화 자동화 코드 모음. 핵심 원리는 하나: **데이터가 쌓일수록(n↑) 기준이 전체 평균에서 본인 기준으로 자동 이동**(`w = n/(n+k)`, shrinkage). 재배포·버전업 없이 자동 정교화.
+
+- **대상.** 1차(키·마우스 과부하) + 2차(손가락 PPG 스트레스) 공통.
+- **구성.** 공용 전처리 + 키보드/HRV 각각의 기준선(배치)·개인화(실시간) + DB 스키마 + cron.
 
 ```mermaid
 flowchart LR
@@ -22,7 +27,7 @@ flowchart LR
     N -. "n=0 신규" .-> C["전체 평균<br/>(콜드스타트)"]
 ```
 
-1차 재분석 결과를 반영한 2차 서빙/개인화 자동화 코드 모음. 핵심은 하나: **데이터가 쌓일수록(n↑) 전체 평균 → 본인 기준으로 자동 이동**(`w = n/(n+k)`, shrinkage). 재배포·버전업 없이 자동 정교화.
+## 폴더 구조
 
 ```
 carepong-automation/
@@ -44,7 +49,15 @@ carepong-automation/
 └─ .gitignore                  # .env / *.pem / *.pkl 제외
 ```
 
+## 환경·기술 스택
+
+- **언어.** Python · Bash(cron 래퍼)
+- **DB.** PostgreSQL(RDS) — `schema/ddl.sql`로 테이블 생성
+- **실행.** 배치(새벽 cron, `deploy/crontab.txt`) + 실시간(서빙 시 함수 호출)
+- **환경변수.** `.env`(= `.env.example` 복사) — git 미포함(`.gitignore`로 `.env`·`*.pem`·`*.pkl` 제외)
+
 ## 공통 공식 (키보드·HRV 동일)
+
 ```
 w = n / (n + k)                        # 개인 비중 (0~1)
 μ_eff = w·개인평균 + (1−w)·전체평균       # 중심은 서서히 개인 쪽으로
@@ -53,30 +66,29 @@ z = (x − μ_eff) / 전체공통표준편차         # 스케일은 전체 공�
 - 키보드 `k=300`(활동 ~2일 반반), HRV `k=10`(안정측정 ~10회 반반).
 - `n=0`(신규 유저) → `w=0` → 전체 평균(콜드스타트). 신규 ID 발급돼도 자동 적용.
 
-## 환경·기술 스택
+## 적용 순서
 
-- **언어:** Python · Bash(cron 래퍼)
-- **DB:** PostgreSQL(RDS) — `schema/ddl.sql`로 테이블 생성
-- **실행:** 배치(새벽 cron, `deploy/crontab.txt`) + 실시간(서빙 시 함수 호출)
-- **환경변수:** `.env`(= `.env.example` 복사) — git 미포함(`.gitignore`로 `.env`·`*.pem`·`*.pkl` 제외)
-
-## 적용 순서 (요약)
-1. **스키마:** `psql ... -f schema/ddl.sql` — 테이블 생성
-2. **환경변수:** `cp .env.example .env` 후 RDS 접속 정보 입력
-3. **키보드 서빙:** 모델 점수 직전에 `kbd_personalize.get_personalized_features(user_id)` 1줄 연결
-4. **키보드 배치:** `deploy/crontab.txt` 등록(새벽 1회) — 전체 공통 시드 먼저 1회 수동 실행
-5. **HRV 서빙:** PPG 서버에서 `hrv_baseline.get_personal_calm_hrv` + `stress_judge.judge_stress` 호출(이미 PPG repo main 반영)
+1. **스키마.** `psql ... -f schema/ddl.sql` — 테이블 생성
+2. **환경변수.** `cp .env.example .env` 후 RDS 접속 정보 입력
+3. **키보드 서빙.** 모델 점수 직전에 `kbd_personalize.get_personalized_features(user_id)` 1줄 연결
+4. **키보드 배치.** `deploy/crontab.txt` 등록(새벽 1회) — 전체 공통 시드 먼저 1회 수동 실행
+5. **HRV 서빙.** PPG 서버에서 `hrv_baseline.get_personal_calm_hrv` + `stress_judge.judge_stress` 호출(이미 PPG repo main 반영)
 6. 데이터가 쌓이면 끝. 이후는 자동.
 
-> 자세한 배포 위치·방법(S3/EC2/RDS 어디에 뭘 넣는지)은 **[DEPLOY.md](DEPLOY.md)** 참조.
-> 운영 주의: `.env`, `*.pem` 절대 커밋 금지(.gitignore 처리). DB 접근은 보안그룹에서 서버 IP만 허용.
+> 자세한 배포 위치·방법(S3/EC2/RDS 어디에 무엇을 두는지)은 [DEPLOY.md](DEPLOY.md) 참조.
+> 운영 주의: `.env`·`*.pem` 비커밋(.gitignore 처리). DB 접근은 보안그룹에서 서버 IP만 허용.
 
 ---
 
 <a id="english"></a>
 # 🇬🇧 English
 
-## Architecture (core idea)
+## Overview
+
+Serving/personalization automation for Stage 2, reflecting the Stage-1 re-analysis. One core idea: **as data accumulates (n↑), the reference automatically shifts from the global mean toward the user's own** (`w = n/(n+k)`, shrinkage) — refined automatically, with no redeploy or version bump.
+
+- **Scope.** Shared across Stage 1 (keyboard/mouse overload) + Stage 2 (finger-PPG stress).
+- **Components.** shared preprocessing + keyboard/HRV baselines (batch) & personalization (realtime) + DB schema + cron.
 
 ```mermaid
 flowchart LR
@@ -87,7 +99,7 @@ flowchart LR
     N -. "n=0 new user" .-> C["global mean<br/>(cold start)"]
 ```
 
-Serving/personalization automation for Stage 2, reflecting the Stage-1 re-analysis. One core idea: **as data accumulates (n↑), the reference automatically shifts from the global mean toward the user's own** (`w = n/(n+k)`, shrinkage) — refined automatically, with no redeploy or version bump.
+## Project structure
 
 ```
 carepong-automation/
@@ -109,7 +121,15 @@ carepong-automation/
 └─ .gitignore                  # excludes .env / *.pem / *.pkl
 ```
 
+## Environment & tech stack
+
+- **Language.** Python · Bash (cron wrappers)
+- **DB.** PostgreSQL (RDS) — create tables with `schema/ddl.sql`
+- **Execution.** batch (nightly cron, `deploy/crontab.txt`) + realtime (function calls at serving time)
+- **Env vars.** `.env` (copy `.env.example`) — not committed (`.gitignore` excludes `.env`·`*.pem`·`*.pkl`)
+
 ## Common formula (same for keyboard & HRV)
+
 ```
 w = n / (n + k)                        # personal weight (0–1)
 μ_eff = w·personal_mean + (1−w)·global_mean   # center drifts gradually toward the person
@@ -118,22 +138,16 @@ z = (x − μ_eff) / global_std           # scale stays global (dividing by pers
 - keyboard `k=300` (~2 active days to half-weight), HRV `k=10` (~10 resting measurements to half-weight).
 - `n=0` (new user) → `w=0` → global mean (cold start). Applies automatically even when a new ID is issued.
 
-## Environment & tech stack
+## Apply order
 
-- **Language:** Python · Bash (cron wrappers)
-- **DB:** PostgreSQL (RDS) — create tables with `schema/ddl.sql`
-- **Execution:** batch (nightly cron, `deploy/crontab.txt`) + realtime (function calls at serving time)
-- **Env vars:** `.env` (copy `.env.example`) — not committed (`.gitignore` excludes `.env`·`*.pem`·`*.pkl`)
-
-## Apply order (summary)
-1. **Schema:** `psql ... -f schema/ddl.sql`
-2. **Env:** `cp .env.example .env`, fill RDS connection
-3. **Keyboard serving:** wire `kbd_personalize.get_personalized_features(user_id)` right before scoring
-4. **Keyboard batch:** register `deploy/crontab.txt` (nightly) — seed the global baseline once manually first
-5. **HRV serving:** call `hrv_baseline.get_personal_calm_hrv` + `stress_judge.judge_stress` from the PPG server (already on the PPG repo main)
+1. **Schema.** `psql ... -f schema/ddl.sql`
+2. **Env.** `cp .env.example .env`, fill RDS connection
+3. **Keyboard serving.** wire `kbd_personalize.get_personalized_features(user_id)` right before scoring
+4. **Keyboard batch.** register `deploy/crontab.txt` (nightly) — seed the global baseline once manually first
+5. **HRV serving.** call `hrv_baseline.get_personal_calm_hrv` + `stress_judge.judge_stress` from the PPG server (already on the PPG repo main)
 6. Done once data accumulates — automatic thereafter.
 
-> Full deploy locations/steps (what goes where on S3/EC2/RDS): see **[DEPLOY.md](DEPLOY.md)**.
+> Full deploy locations/steps (what goes where on S3/EC2/RDS): see [DEPLOY.md](DEPLOY.md).
 > Ops note: never commit `.env` or `*.pem` (handled by .gitignore). Restrict DB access to the server IP via the security group.
 
 ---
