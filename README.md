@@ -148,6 +148,12 @@ MAUS 원본은 재배포 제한으로 비포함(위 출처에서 직접 수령).
 - 실험실 N-back 데이터(MAUS 22명) 기준. 폰 카메라 30fps 실측으로의 이전은 보장되지 않음.
 - 관찰구간·컷은 자체 수집 데이터로 재확정 예정.
 
+## 라이선스
+
+- 코드: [MIT](LICENSE).
+- 학습 데이터(MAUS): 출처의 재배포 제한을 따르며 레포에 미포함(직접 수령). 포함된 서빙 모델 `.pkl`은 MAUS로 학습된 파라미터.
+- CarePong 사용자 데이터: 비공개, 미포함.
+
 ---
 
 <a id="english"></a>
@@ -269,6 +275,12 @@ Full deploy steps, permissions and I/O spec: [`docs/README_서버배포.md`](doc
 
 - Based on lab N-back data (MAUS, 22 subjects); no guarantee it transfers directly to phone-camera 30fps field data.
 - Observation band / cuts to be re-confirmed on self-collected data.
+
+## License
+
+- Code: [MIT](LICENSE).
+- Training data (MAUS): governed by the source's redistribution terms and not included (obtain directly). The bundled serving `.pkl` is parameters learned from MAUS.
+- CarePong user data: private, not included.
 
 ---
 
