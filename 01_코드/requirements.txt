@@ -1,0 +1,11 @@
+# CPU 서빙용. torch는 CPU 빌드로 설치 권장:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+#
+# ※ 중요: 이 모델은 transformers 5.14.1 에서 저장됨 (토크나이저가 tokenizer.json 하나).
+#   서버도 학습과 같은 버전대(5.x)로 맞추세요. 버전이 너무 낮으면
+#   tokenizer.json 로드 실패 또는 config 불일치가 날 수 있습니다.
+torch>=2.1
+transformers>=5.14.1
+fastapi>=0.110
+uvicorn>=0.29
