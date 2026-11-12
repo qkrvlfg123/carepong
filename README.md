@@ -1,58 +1,139 @@
+[🇰🇷 한국어](#한국어) ｜ [🇬🇧 English](#english)
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white) ![Transformers](https://img.shields.io/badge/%F0%9F%A4%97%20Transformers-FFD21E) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![AWS Bedrock](https://img.shields.io/badge/AWS%20Bedrock-232F3E?logo=amazonaws&logoColor=white) ![ROC-AUC 0.93](https://img.shields.io/badge/ROC--AUC-0.93-success)
+
 # 케어퐁 공감챗봇 — 감정분류 모델 (KcELECTRA)
+
+한국어 문장 → 6감정 분류 → 감정별 전략 프롬프트로 LLM이 공감 답변 · Korean emotion classification (6 classes) → strategy routing → empathetic LLM reply
+
+---
+
+<a id="한국어"></a>
+# 🇰🇷 한국어
+
+## 구조
+
+```mermaid
+flowchart LR
+    A["사용자 메시지"] --> B["감정분류기<br/>KcELECTRA<br/>6감정 + 확률"]
+    B --> C{"라우팅<br/>중립컷 0.42 · 세부컷 0.55"}
+    C --> D["전략 프롬프트 선택"]
+    D --> E["LLM (Bedrock)<br/>공감 답변"]
+```
 
 한국어 문장을 **6감정(기쁨·당황·분노·불안·상처·슬픔)** 으로 분류해, 그 감정에 맞춘 전략 프롬프트로 LLM(Bedrock)이 공감 답변을 생성하는 **공감챗봇의 감정분류 파트**. CarePong 팀 프로젝트 중 **감정분류 모델·서빙·프롬프트 설계** 담당(박혜윤, DA).
 
-> **TL;DR** — `beomi/KcELECTRA-base-v2022` 파인튜닝 6감정 분류기. 다중클래스 **ROC-AUC ≈ 0.93**(세션 홀드아웃 0.9301 / 5-fold 세션 CV 0.9311 ± 0.0008), 정확도 0.71. 설계 핵심은 **"분류는 분류 모델, 생성은 LLM"** 2단 구조 — LLM이 감정을 스스로 잘 못 잡는다는 선행연구에 근거해 전용 분류기를 앞단에 둠. 2트랙 스트레스 측정([1차 행동 모델](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling))과 함께 CarePong의 **케어(공감 응답) 파트**.
+> **TL;DR** — `beomi/KcELECTRA-base-v2022` 파인튜닝 6감정 분류기. 다중클래스 **ROC-AUC ≈ 0.93**(세션 홀드아웃 0.9301 / 5-fold 세션 CV 0.9311 ± 0.0008), 정확도 0.71. 설계 핵심은 **"분류는 분류 모델, 생성은 LLM"** 2단 구조.
 
-## 🔬 검증 하이라이트
+### 🔬 검증 하이라이트
 
-- **세션 단위 분리로 누수 교정** — 초기 발화 단위 분리는 같은 대화가 train/test에 섞여 AUC가 **0.915로 부풀려짐**. 세션 단위로 끊어 실제 일반화 성능(0.93)을 측정.
-- **재현성·안정성 검증** — 2개 시드(s42 0.9301 / s123 0.9320, 차이 0.002) + **5-fold 세션 CV std 0.0008** → 0.93이 우연이 아님을 재확인.
-- **모델을 근거로 선택** — KcELECTRA 0.9301 vs klue/bert-base 0.9255. 입력이 구어체·오타·줄임말이 많아 댓글 코퍼스 사전학습 베이스가 더 적합.
-- **안 되는 건 ablation으로 기각** — 감성대화말뭉치 병합은 오히려 AUC 0.88로 하락 → 공감형 말뭉치 **단독** 채택.
-- **임계값은 검증셋 튜닝값(논문값 아님 명시)** — 중립컷 0.42 · 세부컷 0.55(Youden's J / F1). 2단 라우팅으로 부정 세부감정 F1(0.6대) 약점 완화.
-- **한계 명시** — 완전한 nested CV 미수행(세션 분리 + 2시드 + 5-fold 세션 CV로 일반화·재현성·분할 안정성 검증, 딥러닝 관행상 생략). 임계값은 데이터 튜닝값.
+- **세션 단위 분리로 누수 교정** — 발화 단위 분리는 AUC가 **0.915로 부풀려짐** → 세션 단위로 끊어 실제 일반화(0.93) 측정.
+- **재현성·안정성** — 2시드(s42 0.9301 / s123 0.9320, 차이 0.002) + 5-fold 세션 CV std 0.0008.
+- **모델 근거 선택** — KcELECTRA 0.9301 vs klue/bert-base 0.9255 (구어체·오타에 강한 베이스).
+- **ablation으로 기각** — 감성대화말뭉치 병합은 AUC 0.88로 하락 → 공감형 단독 채택.
+- **임계값 튜닝값(논문값 아님 명시)** — 중립컷 0.42 · 세부컷 0.55(Youden's J / F1).
+- **한계 명시** — 완전 nested CV 미수행(세션분리+2시드+5fold로 대체), 부정 세부감정 F1 0.6대.
 
-## 아키텍처
+### 환경·기술 스택
 
-```
-사용자 메시지
-   └─▶ 감정분류기 (KcELECTRA, 감정 + 6종 확률)      ← 이 레포
-          └─▶ 서버 라우팅 (확률 기반 전략 프롬프트 선택)
-                 └─▶ LLM (Bedrock) — 프롬프트+전략+최근대화 → 공감 답변
-```
-그림: [`04_그림/`](04_그림/) (모델 구조 · 추론 흐름 · 핸드오프 구성도 · 설계근거 2층구조)
-
-## 폴더 구성
-
-| 폴더 | 내용 |
-|---|---|
-| `01_코드/` | 추론(`predict.py`) · 서빙(`serve.py`, FastAPI) · 무의미입력 선필터(`gibberish_filter.py`) · 임계값 튜닝(`threshold_tuning.py`) · 배포(`deploy.sh`) |
-| `02_프롬프트/` | 공통 프롬프트 + 전략 8종 + 라우팅(2차용), 1차 Bedrock 등록용 단일 프롬프트 |
-| `03_문서/` | 종합 기술보고서 · 모델 핸드오프 설명서 · 서버 배포 Q&A · 감정전략 설계근거(논문 원문 인용) · API 명세 |
-| `04_그림/` | 아키텍처·알고리즘·핸드오프·설계근거 다이어그램 |
-
-자세한 파일별 설명: [`README_구성.md`](README_구성.md)
-
-## 실행
+- **언어:** Python
+- **모델:** KcELECTRA (`beomi/KcELECTRA-base-v2022`) · PyTorch · HuggingFace Transformers
+- **서빙:** FastAPI (`POST /classify`, `GET /health`, port 8001) · 무의미입력 선필터
+- **생성 LLM:** AWS Bedrock (전략 프롬프트 기반)
+- **개발 환경:** 학습·임계값 튜닝 스크립트(`01_코드/`), 배포는 S3→EC2(`deploy.sh`)
+- **실행 환경:** `MODEL_DIR` 로 모델 폴더 지정 → uvicorn 서빙
 
 ```bash
 pip install -r 01_코드/requirements.txt
-export MODEL_DIR=<감정모델 폴더>          # config·model.safetensors·tokenizer 4파일
+export MODEL_DIR=<감정모델 폴더>          # config · model.safetensors · tokenizer 4파일
 uvicorn serve:app --host 0.0.0.0 --port 8001   # 01_코드/ 에서
 ```
-- `POST /classify` — 문장 → 감정 + 6종 확률 · `GET /health` — 모델 로드 상태
-- EC2 배포는 `01_코드/deploy.sh`가 S3에서 모델 받아 압축해제 → 서빙까지 자동.
 
-> ⚠️ **모델 가중치는 이 레포에 없다** (용량·공개 보류). `MODEL_DIR` 로 넘기는 4파일(`config.json` · `model.safetensors` · `tokenizer`)은 S3 등으로 별도 전달. 코드는 모든 자격증명을 환경변수로 읽으며 하드코딩 키·`.env`·원시데이터는 커밋되지 않는다.
+> ⚠️ **모델 가중치는 이 레포에 없다**(용량·공개 보류). `MODEL_DIR` 4파일은 S3 등으로 별도 전달. 코드는 모든 자격증명을 환경변수로 읽으며 하드코딩 키·`.env`·원시데이터는 커밋되지 않는다.
 
-## 데이터
+### 폴더 구성
 
-**AI허브 '공감형 대화' 말뭉치** (dataSetSn=71305) — 28,638개 대화 세션 / 약 221,000개 화자 발화, 라벨 6감정. **재배포 제한이 있어 레포에 포함하지 않는다**(위 출처에서 직접 수령).
+| 폴더 | 내용 |
+|---|---|
+| `01_코드/` | 추론(`predict.py`) · 서빙(`serve.py`) · 선필터(`gibberish_filter.py`) · 임계값 튜닝(`threshold_tuning.py`) · 배포(`deploy.sh`) |
+| `02_프롬프트/` | 공통 프롬프트 + 전략 8종 + 라우팅, 1차 Bedrock 등록용 단일 프롬프트 |
+| `03_문서/` | 종합 기술보고서 · 핸드오프 설명서 · 서버 배포 Q&A · 감정전략 설계근거(논문 인용) · API 명세 |
+| `04_그림/` | 아키텍처·알고리즘·핸드오프·설계근거 다이어그램 |
 
-## 설계 근거 (요약)
+파일별 상세: [`README_구성.md`](README_구성.md)
 
-"분류는 분류 모델, 생성은 LLM" 2단 구조 + 감정조건부 전략 프롬프팅은 선행연구에 근거한다 — LLM 단독 감정분류의 한계, 감정 레이블 주입 시 공감 향상(RE-LLM 2026), 상담 전략 프레임(ESC Framework, ACL 2021; 타당화·capitalization·MI). 원문 인용은 [`03_문서/공감챗봇_감정전략_설계근거_원문인용_확장.md`](03_문서/).
+### 데이터
+
+**AI허브 '공감형 대화' 말뭉치**(dataSetSn=71305) — 28,638 세션 / 약 221,000 발화, 6감정. **재배포 제한이 있어 레포에 포함하지 않는다**(출처에서 직접 수령).
+
+### 설계 근거 (요약)
+
+"분류는 분류 모델, 생성은 LLM" 2단 구조 + 감정조건부 전략 프롬프팅은 선행연구에 근거 — LLM 단독 감정분류의 한계, 감정 레이블 주입 시 공감 향상(RE-LLM 2026), 상담 전략 프레임(ESC Framework, ACL 2021). 원문 인용: [`03_문서/`](03_문서/).
 
 ---
-*CarePong 팀 프로젝트 — 감정분류 모델·서빙·프롬프트 설계: 박혜윤(DA). 2트랙 스트레스 측정의 1차(행동) 모델은 [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling).*
+
+<a id="english"></a>
+# 🇬🇧 English
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["User message"] --> B["Emotion classifier<br/>KcELECTRA<br/>6 emotions + prob"]
+    B --> C{"Routing<br/>neutral cut 0.42 · detail cut 0.55"}
+    C --> D["Strategy prompt"]
+    D --> E["LLM (Bedrock)<br/>empathetic reply"]
+```
+
+The **emotion-classification part** of an empathetic chatbot: it classifies a Korean sentence into **6 emotions (joy, embarrassment, anger, anxiety, hurt, sadness)**, and a strategy prompt tailored to that emotion drives an LLM (Bedrock) to generate an empathetic reply. CarePong team project — **emotion model, serving & prompt design** by Hyeyoon Park (DA).
+
+> **TL;DR** — fine-tuned `beomi/KcELECTRA-base-v2022`, 6-class. Multiclass **ROC-AUC ≈ 0.93** (session holdout 0.9301 / 5-fold session CV 0.9311 ± 0.0008), accuracy 0.71. Design core: **"classify with a classifier, generate with an LLM"** two-stage structure.
+
+### 🔬 Validation highlights
+
+- **Leakage fixed via session-level split** — utterance-level split inflated AUC to **0.915** → split by session to measure true generalization (0.93).
+- **Reproducibility & stability** — 2 seeds (s42 0.9301 / s123 0.9320, Δ 0.002) + 5-fold session CV std 0.0008.
+- **Model chosen on evidence** — KcELECTRA 0.9301 vs klue/bert-base 0.9255 (base robust to colloquial text/typos).
+- **Rejected by ablation** — merging an extra corpus dropped AUC to 0.88 → the empathy corpus alone was kept.
+- **Thresholds are tuned (not paper values)** — neutral cut 0.42 · detail cut 0.55 (Youden's J / F1).
+- **Limits stated** — no full nested CV (session split + 2 seeds + 5-fold CV instead); negative sub-emotion F1 in the 0.6s.
+
+### Environment & tech stack
+
+- **Language:** Python
+- **Model:** KcELECTRA (`beomi/KcELECTRA-base-v2022`) · PyTorch · HuggingFace Transformers
+- **Serving:** FastAPI (`POST /classify`, `GET /health`, port 8001) · gibberish pre-filter
+- **Generation LLM:** AWS Bedrock (strategy-prompt based)
+- **Development:** training/threshold-tuning scripts (`01_코드/`); deploy S3→EC2 (`deploy.sh`)
+- **Runtime:** point `MODEL_DIR` to the model folder → serve with uvicorn
+
+```bash
+pip install -r 01_코드/requirements.txt
+export MODEL_DIR=<emotion model folder>   # config · model.safetensors · tokenizer (4 files)
+uvicorn serve:app --host 0.0.0.0 --port 8001   # from 01_코드/
+```
+
+> ⚠️ **Model weights are not in this repo** (size / not-yet-public). The 4 `MODEL_DIR` files are delivered separately (e.g. S3). All credentials are read from env vars; no hardcoded keys, `.env`, or raw data are committed.
+
+### Repository layout
+
+| Folder | Contents |
+|---|---|
+| `01_코드/` | inference (`predict.py`) · serving (`serve.py`) · pre-filter (`gibberish_filter.py`) · threshold tuning · deploy |
+| `02_프롬프트/` | common prompt + 8 strategies + routing; single Bedrock-registration prompt |
+| `03_문서/` | technical report · handoff guide · deploy Q&A · strategy design rationale (paper citations) · API spec |
+| `04_그림/` | architecture · algorithm · handoff · design-rationale diagrams |
+
+Per-file detail: [`README_구성.md`](README_구성.md)
+
+### Data
+
+**AI-Hub "Empathetic Dialogue" corpus** (dataSetSn=71305) — 28,638 sessions / ~221,000 speaker utterances, 6 emotions. **Not included in the repo due to redistribution restrictions** (obtain from the source).
+
+### Design rationale (summary)
+
+The two-stage "classify with a classifier, generate with an LLM" structure + emotion-conditioned strategy prompting is grounded in prior work — limits of LLM-only emotion classification, empathy gains from injecting emotion labels (RE-LLM 2026), counseling strategy frameworks (ESC Framework, ACL 2021). Citations: [`03_문서/`](03_문서/).
+
+---
+
+*CarePong team project — emotion model, serving & prompt design (DA): Hyeyoon Park (박혜윤). 2-track stress sensing Stage 1 (behavioral): [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling).*
