@@ -1,4 +1,26 @@
-# carepong-ppg — 손가락 PPG → HRV 스트레스 판정
+[🇰🇷 한국어](#한국어) ｜ [🇬🇧 English](#english)
+
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![scikit-learn 1.8](https://img.shields.io/badge/scikit--learn-1.8-F7931E?logo=scikit-learn&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![LOSO AUC 0.722](https://img.shields.io/badge/LOSO%20AUC-0.722-success)
+
+# carepong-ppg-hrv — 손가락 PPG → HRV 스트레스 판정
+
+손가락 PPG → HRV 4피처 → 로지스틱 회귀 스트레스 점수 · Finger PPG → HRV → logistic-regression stress score (Stage 2)
+
+---
+
+<a id="한국어"></a>
+# 🇰🇷 한국어
+
+## 구조
+
+```mermaid
+flowchart LR
+    A["📷 손가락 PPG<br/>원파형 (폰 30fps)"] --> B["신호처리<br/>ppg_pipeline"]
+    B --> C["HRV 4피처<br/>mean_hr·rmssd·sdnn·pnn50<br/>60초 · 개인 z-score"]
+    C --> D["로지스틱 회귀<br/>stress_judge"]
+    D --> E["점수 0–100<br/>저/관찰/고"]
+    E --> F["RDS ppg_measure<br/>+ S3 원파형"]
+```
 
 손가락 PPG에서 HRV 4피처(mean_hr · rmssd · sdnn · pnn50, 60초 창, 개인 z-score)를 뽑아 로지스틱 회귀로 고부하 점수(0~100)를 낸다. MAUS 22명 LOSO AUC **0.722**.
 
@@ -11,6 +33,45 @@
 - **안 되는 가설은 기각으로 남김** — 0/2/3-back 3클래스는 HRV로 안 갈림(macro-F1 0.36). 되는 숫자만 쓰지 않고 부하 세분화의 한계를 명시.
 - **한계 명시** — 실험실 N-back(MAUS 22명) 기준, 폰 카메라 실측 이전. 운영 컷은 자체 수집 데이터로 재확정 예정.
 
+## 환경·기술 스택
+
+- **언어:** Python **3.11** (repo `.python-version` = 3.11.9, 운영 Render/RDS 동일)
+- **서빙:** FastAPI · uvicorn (`server_rds.py`, `POST /measure` · `GET /health`)
+- **모델·신호처리:** scikit-learn **1.8.0 고정**(pkl 저장 버전) · numpy · scipy
+- **저장:** PostgreSQL(RDS) · S3(원파형) · psycopg2 · boto3
+- **배포:** 1차 Render / 2차 AWS EC2
+- 분석·재학습 `pip install -r requirements.txt`, 서빙 `pip install -r server/requirements-serve.txt`.
+
+```bash
+pip install -r server/requirements-serve.txt
+cd server && cp .env.example .env     # DB_*·PPG_S3_BUCKET·ALLOWED_ORIGIN 채우기
+uvicorn server_rds:app --host 0.0.0.0 --port 8002
+# 확인: curl localhost:8002/health  (model_loaded·db true면 정상)
+```
+
+> 🔑 **자기 인스턴스 ↔ 우리 라이브 서버.** 이 레포만으로 *자기 복제본*은 띄울 수 있지만, *우리 운영 서버*의 비밀(실 DB 비번·AWS 키·인증 토큰)은 레포에 없다 — 전부 `.env`(`server/.env.example` 복사)와 배포 대시보드에만 있고 git 에는 올라가지 않는다. DB_* 를 비우면 저장만 생략되고 `/measure` 판정은 동작한다.
+
+## 데이터베이스 (서빙 저장소)
+
+**PostgreSQL** (운영 AWS RDS). 측정 1회 = `ppg_measure` 1행, 1차 키보드 테이블과 `user_id` 로 조인.
+
+```bash
+psql -h <host> -U <user> -d <db> -f server/ppg_measure.sql
+```
+
+주요 컬럼 (전체 정의·주석은 [`server/ppg_measure.sql`](server/ppg_measure.sql)):
+
+| 그룹 | 컬럼 |
+|---|---|
+| 식별 | `id`(PK=measurement_id) · `user_id`(조인 키) · `timestamp` · `trigger` |
+| 주관 | `self_ox` · `self_level`(1~5) · `attempt` |
+| HRV ★모델 | `mean_hr` · `rmssd` · `sdnn` · `pnn50` (+ `mean_rr` `sd1` `sd2` `lf` `hf` `lf_hf` `lf_reliable` `record_seconds`) |
+| 품질(SQI) | `skew_sqi` · `band_power_ratio` · `hr_spectral_est` · `n_beats` · `removed_ratio` |
+| 판정 | `score`(0~100) · `verdict`(deny/observe/confirm) · `grade`(저/관찰/고, 경계 38.5·65.7) · `used_reference` · `model_version` |
+| 메타·포인터 | `fps` · `n_samples` · `status` · `s3_key`(원파형 S3 키) |
+
+`status=ok` 일 때만 HRV·판정이 채워지고, 나머지는 NULL. `idx_ppg_measure_user_id` 로 조인 조회.
+
 ## 폴더
 
 | 폴더 | 내용 |
@@ -18,12 +79,8 @@
 | `data/` | MAUS raw → HRV 창 csv (`maus_reprocess.py` → `maus_our_*s.csv`, `maus_merge_nback.py` → `maus_hrv_*s.csv`) |
 | `model/` | 신호처리(`ppg_pipeline.py`), 판정(`stress_judge.py`), 번들 생성(`maus_build_v5.py`), 서빙 모델 `ppg_stress_base_maus_60s.pkl` |
 | `eval/` | ablation·CI, 쌍대조, 3클래스 검증, 관찰구간 스크립트와 결과 csv(기준값) |
-| `server/` | 서버 — 2차 AWS용 `server_rds.py`(FastAPI, RDS+S3)·`deploy.sh`·`package_model.py`·`requirements-serve.txt`·`ppg_measure.sql`·`.env.example`, 1차 Render용 `server_sheet.py`(구글시트)·`Procfile` — 와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
+| `server/` | 서버 — 2차 AWS용 `server_rds.py`(FastAPI, RDS+S3)·`deploy.sh`·`package_model.py`·`requirements-serve.txt`·`ppg_measure.sql`·`.env.example`, 1차 Render용 `server_sheet.py`·`Procfile` — 와 측정 웹(`index.html`). 배포 시 `model/`의 `ppg_pipeline.py`·`stress_judge.py`·pkl을 같은 폴더에 둘 것 |
 | `docs/` | v5 보고서, 2차 입출력·저장 규격(`2차_모델입출력규격_HRV.md`), 서버 배포 설명서(`README_서버배포.md`) |
-
-## 환경
-
-Python 3.13, `pip install -r requirements.txt` (scikit-learn **1.8.0** 고정 — pkl 저장 버전과 같아야 경고 없이 로드됨).
 
 ## 재현 순서
 
@@ -34,14 +91,12 @@ cd data
 export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONPATH="..\model;..\eval"
 ```
 
-1. **MAUS raw 다운로드 → HRV 창 csv**
-   출처: [MAUS: A Dataset for Mental Workload Assessment on N-back task Using Wearable Sensor (IEEE DataPort)](https://ieee-dataport.org/open-access/maus-dataset-mental-workload-assessment-n-back-task-using-wearable-sensor) · DOI [10.21227/q4td-yd35](https://doi.org/10.21227/q4td-yd35)
-   사용 파일: `Data/Raw_data/<피험자>/inf_ppg.csv`, `inf_resting.csv` (22명)
+1. **MAUS raw 다운로드 → HRV 창 csv** — 출처 [MAUS (IEEE DataPort)](https://ieee-dataport.org/open-access/maus-dataset-mental-workload-assessment-n-back-task-using-wearable-sensor), DOI 10.21227/q4td-yd35 · 파일 `Data/Raw_data/<피험자>/inf_ppg.csv`, `inf_resting.csv` (22명)
    ```bash
    python maus_reprocess.py  <raw_root>    # → maus_our_{30,60,120}s.csv  (label 0=0-back+rest, 1=2·3-back)
    python maus_merge_nback.py <raw_root>   # → maus_hrv_{30,60,120}s.csv (nback 0/2/3/rest 보존)
    ```
-2. **서빙 모델 생성** — 기존 pkl과 값 비교까지 출력
+2. **서빙 모델 생성** — 기존 pkl과 값 비교 출력
    ```bash
    python ../model/maus_build_v5.py ppg_stress_base_maus_60s.pkl ../model/ppg_stress_base_maus_60s.pkl
    ```
@@ -51,7 +106,7 @@ export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONP
    python ../eval/maus_feature_eval.py 30   # 30초 비교 (0.712)
    python ../eval/maus_window_eval.py       # 창 길이 30/60/120초 비교 (3피처)
    ```
-4. **3클래스 검증 → 점수 → 관찰구간** (이 순서로. `maus_add_score.py`가 3클래스 예측 csv에 점수를 덧붙임)
+4. **3클래스 검증 → 점수 → 관찰구간**
    ```bash
    python ../eval/maus_3class_loso.py
    python ../eval/maus_add_score.py
@@ -69,7 +124,7 @@ export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONP
 | 항목 | 값 |
 |---|---|
 | LOSO AUC (4피처, 60초, 757창·22명) | **0.722** — 사람 단위 95% CI 0.645~0.797 (창 단위 0.683~0.760) |
-| (참고) 30초 창 LOSO AUC (4피처, 1508창·22명) | **0.712** — 사람 단위 95% CI 0.641~0.780 (창 단위 0.684~0.740) · `maus_feature_eval.py 30` |
+| (참고) 30초 창 LOSO AUC (4피처, 1508창·22명) | **0.712** — 사람 단위 95% CI 0.641~0.780 (창 단위 0.684~0.740) |
 | HR 추가 효과 (4피처 − 3피처) | **+0.065** — 쌍대조 95% CI +0.005~+0.121, 1000회 중 98.2% 개선 |
 | 관찰구간 (SENS/SPEC 0.85) | 저 < **38.5** ≤ 관찰 < **65.7** ≤ 고 |
 | Youden 컷 (참고) | 49 |
@@ -81,35 +136,138 @@ MAUS 원본은 재배포 제한이 있어 포함하지 않는다(위 출처에�
 
 ## 배포·저장 (2차)
 
-| 구성 | 내용 |
-|---|---|
-| 측정웹 / QR | `server/index.html` 그대로. Vercel 프로젝트 이름 → `carepong-ppg`. QR의 `server=` 파라미터를 새 AWS 서버 주소로 재생성 |
-| 서빙 | `model/`의 `ppg_stress_base_maus_60s.pkl` + `ppg_pipeline.py` + `stress_judge.py`를 서버에 두고 `POST /measure` (원파형 → HRV → 판정) |
-| 저장 — RDS | 새 테이블 `ppg_measure` (1분 측정당 1행): HRV 12종 + 품질지표(SQI·박동 수·아티팩트 비율) + 판정 + `s3_key`. 1차 키보드 테이블과 `user_id`로 조인 |
-| 저장 — S3 | 원파형 `s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json` |
+측정웹(`server/index.html`) + QR → 서버 `POST /measure`(원파형 → HRV → 판정) → RDS `ppg_measure` 1행 + S3 원파형 저장, 1차와 `user_id` 조인. 공감챗봇과 같은 구조(모델 패키지 S3 `models/` → EC2가 받아 FastAPI 서빙).
 
-> ⚠️ **AWS 전환 시 코드 수정 필요** — `server/index.html`은 현재 Render 주소(`<PPG_SERVER_URL>`)만 받는다. QR의 `server=`만 바꾸면 동작하지 않으므로, AWS 서버 주소가 정해지면 `index.html`의 `DEFAULT_SERVER` **1곳만** 새 주소로 바꿀 것(`okServer`는 `DEFAULT_SERVER`와 비교하므로 자동으로 따라감). 전체 교체는 kit 2곳(`PPG_PAGE`·`PPG_SERVER`) + 측정웹 1곳 = **총 3곳** — 아래 배포 순서 5. (주소 미정이라 지금 코드는 그대로 둠)
+> 🔒 **실서비스 전 필수 TODO — 토큰 서명 인증.** 지금 `/measure`는 요청의 `user_id`를 그대로 믿는다(내부 테스터 단계). CORS는 브라우저만 막고 curl 직접 호출은 못 막아, 서버 주소만 알면 남의 ID로 가짜 측정을 넣을 수 있다. 실서비스 전 kit·측정웹·서버 **3곳**에 서명 토큰(user_id+만료) 검증 추가 필요.
 
-상세(입출력 JSON, 컬럼 타입, 백엔드 작업 목록): [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md)
-
-> 🔒 **실서비스 전 필수 TODO — 토큰 서명 인증.** 지금 `/measure`는 요청의 `user_id`를 그대로 믿는다(내부 테스터 단계라 보류). CORS 제한은 브라우저 요청만 막고 curl 등 직접 호출은 못 막으므로, 서버 주소만 알면 남의 ID로 가짜 측정을 써 넣을 수 있다. 실서비스 전에 **3곳을 함께** 바꿀 것:
-> 1. **kit** `pillymon.py`: QR 생성 시 서버 비밀키로 서명한 토큰(`user_id` + 만료시각)을 `&token=`으로 추가
-> 2. **측정웹** `index.html`: URL의 `token`을 읽어 `/measure` 요청에 그대로 전달
-> 3. **서버** `server_rds.py`: 토큰 서명·만료를 검증하고, 본문 `user_id` 대신 토큰 안의 `user_id`만 사용(불일치·무토큰은 401)
-
-### 배포 순서
-
-공감챗봇과 같은 구조(모델 패키지는 S3 `models/` → EC2가 받아 FastAPI로 서빙). 상세·권한: [`docs/README_서버배포.md`](docs/README_서버배포.md)
-
-1. **패키지 만들어 S3 `models/`에 올리기** — `python server/package_model.py` → `aws s3 cp dist/carepong_ppg_hrv_v5_<날짜>.zip s3://<S3_BUCKET>/models/` (pkl·pipeline·judge·server·requirements-serve·sql·.env.example)
-2. **`server/ppg_measure.sql`을 RDS(PostgreSQL)에 실행** (처음 한 번) — 예: `psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql`
-3. **EC2에서 `bash deploy.sh`** — 맨 위 `S3_MODEL_URI`·`PORT`만 바꿈. S3에서 받기 → 풀기 → venv에 `requirements-serve.txt` 설치 → `uvicorn server_rds:app` 자동. 처음엔 `~/carepong-ppg/.env`를 만들고 멈추므로 `DB_*`·`PPG_S3_BUCKET`·`ALLOWED_ORIGIN`을 채우고 다시 실행(`.env`는 git에 안 올라감). 필요 권한: S3 GetObject·PutObject + RDS 접근, Python 3.11+.
-4. **확인** — `curl localhost:8002/health`에서 `model_loaded`·`db`·`s3_bucket`이 모두 true
-5. **주소 3곳 교체** (AWS 서버 주소 확정 후) — kit 2곳 + 측정웹 1곳
-   - kit `pillymon.py`: ① `PPG_PAGE` → 새 Vercel 주소(`carepong-ppg`) ② `PPG_SERVER` → AWS 서버 주소 (+ 최신 kit은 `QR_TYPES = ()`라 QR이 꺼져 있으니 다시 켤 것)
-   - `server/index.html`: ③ `DEFAULT_SERVER` → AWS 서버 주소. `okServer`는 `DEFAULT_SERVER`와 같은지만 비교하므로 자동으로 따라감(수정 불필요). 교체 후 새 주소로 동작하는지 확인
+상세 배포 순서·권한·입출력 규격: [`docs/README_서버배포.md`](docs/README_서버배포.md), [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md).
 
 ## 한계
 
 - 실험실 N-back 데이터(MAUS 22명) 기준. 폰 카메라 30fps 실측에 그대로 옮겨진다는 보장은 없다.
 - 관찰구간·컷은 자체 수집 데이터로 재확정 예정.
+
+---
+
+<a id="english"></a>
+# 🇬🇧 English
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["📷 Finger PPG<br/>raw waveform (phone 30fps)"] --> B["Signal processing<br/>ppg_pipeline"]
+    B --> C["HRV 4 features<br/>mean_hr·rmssd·sdnn·pnn50<br/>60s · personal z-score"]
+    C --> D["Logistic regression<br/>stress_judge"]
+    D --> E["Score 0–100<br/>low/observe/high"]
+    E --> F["RDS ppg_measure<br/>+ S3 raw"]
+```
+
+Extracts 4 HRV features (mean_hr · rmssd · sdnn · pnn50; 60-s window, personal z-score) from finger PPG and produces a 0–100 stress score via logistic regression. MAUS (22 subjects) LOSO AUC **0.722**.
+
+> **TL;DR** — finger PPG (phone camera 30fps) → 4 HRV features → logistic-regression stress score (0–100). **Person-level LOSO AUC 0.722**. The **Stage 2 (HRV physiological) track** of 2-track stress sensing — Stage 1 (keyboard/mouse behavior): [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling).
+
+## 🔬 Validation highlights
+
+- **Evaluated only person-level (LOSO)** — split by subject so one person's windows never mix across train/test (eliminating the subject leakage common in window-level eval). CIs reported separately for window-level (0.683–0.760) and **person-level** (0.645–0.797).
+- **Features justified by paired test** — whether to add HR was validated with 1000 person-level bootstraps (4-feature − 3-feature +0.065, 98.2% improved) before adoption — a confirmed significant contribution, not "it went up when added."
+- **Failed hypothesis kept as a rejection** — the 0/2/3-back 3-class task doesn't separate on HRV (macro-F1 0.36). Not cherry-picking; the limit of load granularity is stated.
+- **Limits stated** — lab N-back (MAUS, 22 subjects), before phone-camera field data. Operational cuts to be re-confirmed on self-collected data.
+
+## Environment & tech stack
+
+- **Language:** Python **3.11** (repo `.python-version` = 3.11.9; same on Render/RDS)
+- **Serving:** FastAPI · uvicorn (`server_rds.py`, `POST /measure` · `GET /health`)
+- **Model & signal processing:** scikit-learn **pinned 1.8.0** (pkl save version) · numpy · scipy
+- **Storage:** PostgreSQL (RDS) · S3 (raw waveforms) · psycopg2 · boto3
+- **Deploy:** Stage 1 Render / Stage 2 AWS EC2
+- Analysis/retraining `pip install -r requirements.txt`; serving `pip install -r server/requirements-serve.txt`.
+
+```bash
+pip install -r server/requirements-serve.txt
+cd server && cp .env.example .env     # fill DB_*·PPG_S3_BUCKET·ALLOWED_ORIGIN
+uvicorn server_rds:app --host 0.0.0.0 --port 8002
+# check: curl localhost:8002/health  (healthy when model_loaded·db are true)
+```
+
+> 🔑 **Your instance ↔ our live server.** This repo lets you run *your own copy*, but *our production* secrets (real DB password, AWS keys, auth tokens) are **not** in it — they live only in `.env` (copy `server/.env.example`) and the deploy dashboard, never in git. Leave `DB_*` empty and storage is skipped while `/measure` still works.
+
+## Database (serving store)
+
+**PostgreSQL** (AWS RDS in prod). One measurement = one `ppg_measure` row, joined to the Stage-1 keyboard table on `user_id`.
+
+```bash
+psql -h <host> -U <user> -d <db> -f server/ppg_measure.sql
+```
+
+Key columns (full definitions/comments in [`server/ppg_measure.sql`](server/ppg_measure.sql)):
+
+| Group | Columns |
+|---|---|
+| Identity | `id` (PK = measurement_id) · `user_id` (join key) · `timestamp` · `trigger` |
+| Subjective | `self_ox` · `self_level` (1–5) · `attempt` |
+| HRV ★model | `mean_hr` · `rmssd` · `sdnn` · `pnn50` (+ `mean_rr` `sd1` `sd2` `lf` `hf` `lf_hf` `lf_reliable` `record_seconds`) |
+| Quality (SQI) | `skew_sqi` · `band_power_ratio` · `hr_spectral_est` · `n_beats` · `removed_ratio` |
+| Verdict | `score` (0–100) · `verdict` (deny/observe/confirm) · `grade` (low/observe/high, bounds 38.5·65.7) · `used_reference` · `model_version` |
+| Meta/pointer | `fps` · `n_samples` · `status` · `s3_key` (raw-waveform S3 key) |
+
+HRV/verdict are filled only when `status=ok`, otherwise NULL. Join lookups use `idx_ppg_measure_user_id`.
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `data/` | MAUS raw → HRV-window csv (`maus_reprocess.py`, `maus_merge_nback.py`) |
+| `model/` | signal processing (`ppg_pipeline.py`), scoring (`stress_judge.py`), bundle build (`maus_build_v5.py`), serving model `ppg_stress_base_maus_60s.pkl` |
+| `eval/` | ablation·CI, paired test, 3-class validation, observation-band scripts + result csv (reference values) |
+| `server/` | server — Stage-2 AWS `server_rds.py` (FastAPI, RDS+S3), `deploy.sh`, `package_model.py`, `requirements-serve.txt`, `ppg_measure.sql`, `.env.example`; Stage-1 Render `server_sheet.py`; measurement web (`index.html`). On deploy, copy `model/` files beside the server |
+| `docs/` | v5 report, Stage-2 I/O & storage spec, server deploy guide |
+
+## Reproduction
+
+Run every script **from `data/`**; scripts import each other, so put `model/`·`eval/` on the path. Outputs land in `data/` and can be compared to the files in `eval/`·`model/`.
+
+```bash
+cd data
+export PYTHONPATH="../model:../eval"
+```
+
+1. **Download MAUS raw → HRV-window csv** — source [MAUS (IEEE DataPort)](https://ieee-dataport.org/open-access/maus-dataset-mental-workload-assessment-n-back-task-using-wearable-sensor), DOI 10.21227/q4td-yd35; files `Data/Raw_data/<subject>/inf_ppg.csv`, `inf_resting.csv` (22 subjects). → `python maus_reprocess.py <raw_root>` and `python maus_merge_nback.py <raw_root>`
+2. **Build serving model** (prints value-comparison vs existing pkl) → `python ../model/maus_build_v5.py ...`
+3. **Ablation · CI** (window-/person-level bootstrap ×1000, seed 0) → `maus_feature_eval.py 60` / `30` (0.712) / `maus_window_eval.py`
+4. **3-class → score → observation band** → `maus_3class_loso.py` → `maus_add_score.py` → `hrv_band_cutoff.py`
+5. **Paired test** (4−3 features, person-level bootstrap) → `paired_diff.py 60`
+
+Full Korean steps with per-command detail are in the Korean section above.
+
+## Reproduced numbers
+
+| Item | Value |
+|---|---|
+| LOSO AUC (4 feat, 60 s, 757 windows · 22 subj) | **0.722** — person-level 95% CI 0.645–0.797 (window-level 0.683–0.760) |
+| (ref) 30-s window LOSO AUC (4 feat, 1508 windows) | **0.712** — person-level 95% CI 0.641–0.780 |
+| HR-added effect (4 − 3 feat) | **+0.065** — paired 95% CI +0.005–+0.121, improved in 98.2% of 1000 |
+| Observation band (SENS/SPEC 0.85) | low < **38.5** ≤ observe < **65.7** ≤ high |
+| Youden cut (ref) | 49 |
+| 3-class (0/2/3-back) | **rejected** — macro-F1 0.36 |
+
+## Data
+
+MAUS raw is not included (redistribution-restricted — get it from the source). Result csv (`data/maus_our_60s.csv`, `maus_hrv_60s.csv`) are included, so everything from step 2 (training) reproduces without the raw.
+
+## Deployment & storage (Stage 2)
+
+Measurement web (`server/index.html`) + QR → server `POST /measure` (raw → HRV → verdict) → store the row in RDS `ppg_measure` and the raw waveform in S3, joined to Stage 1 on `user_id`. Deploy mirrors the chatbot (model package in S3 `models/` → EC2 pulls → FastAPI).
+
+> 🔒 **Required TODO before production — signed-token auth.** `/measure` currently trusts the request `user_id` (internal-tester stage); CORS blocks browsers but not direct curl, so anyone who knows the URL could write fake measurements under another ID. Add signed-token (user_id + expiry) verification across kit · web · server before launch.
+
+Full deploy steps, permissions and I/O spec: [`docs/README_서버배포.md`](docs/README_서버배포.md), [`docs/2차_모델입출력규격_HRV.md`](docs/2차_모델입출력규격_HRV.md).
+
+## Limits
+
+- Based on lab N-back data (MAUS, 22 subjects); no guarantee it transfers directly to phone-camera 30fps field data.
+- Observation band / cuts to be re-confirmed on self-collected data.
+
+---
+
+*CarePong team project — Stage 2 modeling & serving (DA): Hyeyoon Park (박혜윤).*
