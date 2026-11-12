@@ -78,6 +78,11 @@ z = (x − μ_eff) / 전체공통표준편차         # 스케일은 전체 공�
 > 자세한 배포 위치·방법(S3/EC2/RDS 어디에 무엇을 두는지)은 [DEPLOY.md](DEPLOY.md) 참조.
 > 운영 주의: `.env`·`*.pem` 비커밋(.gitignore 처리). DB 접근은 보안그룹에서 서버 IP만 허용.
 
+## 라이선스
+
+- 코드: [MIT](LICENSE).
+- 런타임에 CarePong RDS 데이터를 사용하나 레포에 데이터는 비포함. `.env`·비밀값 비커밋.
+
 ---
 
 <a id="english"></a>
@@ -149,6 +154,11 @@ z = (x − μ_eff) / global_std           # scale stays global (dividing by pers
 
 > Full deploy locations/steps (what goes where on S3/EC2/RDS): see [DEPLOY.md](DEPLOY.md).
 > Ops note: never commit `.env` or `*.pem` (handled by .gitignore). Restrict DB access to the server IP via the security group.
+
+## License
+
+- Code: [MIT](LICENSE).
+- Uses CarePong RDS data at runtime; no data is included in the repo. `.env`/secrets are not committed.
 
 ---
 
