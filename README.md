@@ -49,6 +49,11 @@ python -m http.server 5500      # → http://localhost:5500
 
 > 🔒 측정값·`user_id`는 서버로 전송. 서버 측 토큰 서명 인증은 [carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv)의 실서비스 TODO 참조. 이 레포엔 키·비밀값 없음.
 
+## 라이선스
+
+- 코드: [MIT](LICENSE).
+- 폰트: 각 CDN에서 로드(해당 폰트 라이선스). 키·비밀값·사용자 데이터 비포함.
+
 ---
 
 <a id="english"></a>
@@ -91,6 +96,11 @@ python -m http.server 5500      # → http://localhost:5500
 - Real measurement needs **HTTPS + camera permission** (browser policy). To deploy, drop the single `index.html` on Vercel or any static host.
 
 > 🔒 Measurements and `user_id` are sent to the server. For server-side signed-token auth, see the production TODO in [carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv). No keys or secrets live in this repo.
+
+## License
+
+- Code: [MIT](LICENSE).
+- Fonts: loaded from CDNs (under their own licenses). No keys, secrets, or user data included.
 
 ---
 
