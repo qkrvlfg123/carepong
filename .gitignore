@@ -12,6 +12,9 @@ waveforms/
 dist/
 __pycache__/
 
-# MAUS 원본 (재배포 제한)
+# MAUS 원본 + 그 파생 결과 csv (재배포 제한 — 스크립트로 재생성)
 MAUS(dataset)/
 *.zip
+data/maus_our_*.csv
+data/maus_hrv_*.csv
+eval/*.csv

@@ -133,7 +133,7 @@ export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONP
 
 ## 데이터
 
-MAUS 원본은 재배포 제한으로 비포함(위 출처에서 직접 수령). 결과 csv(`data/maus_our_60s.csv`, `maus_hrv_60s.csv`) 포함으로 2단계(학습) 이후는 원본 없이 재현.
+MAUS 원본과 그로부터 추출한 결과 csv(`data/maus_our_*.csv`, `maus_hrv_*.csv`, `eval/*.csv`) 모두 재배포 제한으로 비포함. 위 출처에서 원본을 받은 뒤 1단계 스크립트(`maus_reprocess.py`, `maus_merge_nback.py`)로 결과 csv를 재생성하면 이후 전 단계가 그대로 재현된다.
 
 ## 배포·저장 (2차)
 
@@ -261,7 +261,7 @@ Full Korean steps with per-command detail are in the Korean section above.
 
 ## Data
 
-MAUS raw is not included (redistribution-restricted — get it from the source). Result csv (`data/maus_our_60s.csv`, `maus_hrv_60s.csv`) are included, so everything from step 2 (training) reproduces without the raw.
+Neither the MAUS raw data nor the result csv derived from it (`data/maus_our_*.csv`, `maus_hrv_*.csv`, `eval/*.csv`) are included — both are redistribution-restricted. Get the raw from the source, regenerate the result csv with the step-1 scripts (`maus_reprocess.py`, `maus_merge_nback.py`), and every later step reproduces as-is.
 
 ## Deployment & storage (Stage 2)
 
