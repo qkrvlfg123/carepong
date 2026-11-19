@@ -124,7 +124,7 @@ data: {"id":"a1b2c3d4e5f6","status":"ok","score":52,"grade":"관찰","verdict":"
 
 ### 세션 수명
 - `session_id`는 **앱이 QR 만들 때 발급**(uuid) → QR `?session=`에 심음 → 폰이 `/measure`에 그대로 전달.
-- **만료 5~10분**: 지나거나 결과를 받으면 세션 종료 → **묵은 QR·중복 매칭 방지.**
+- **만료 5\~10분**: 지나거나 결과를 받으면 세션 종료 → **묵은 QR·중복 매칭 방지.**
 
 ---
 
@@ -163,7 +163,7 @@ data: {"id":"a1b2c3d4e5f6","status":"ok","score":52,"grade":"관찰","verdict":"
 s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json
 ```
 - 내용 `{ waveform[], fps, user_id, measurement_id, timestamp }`. `process_ppg` **전에 먼저 put**(실패해도 원파형 보존).
-- 파일 1개 = 측정 1회(≈7~15KB). 새 버킷 X, 기존 `<S3_BUCKET>`에 폴더만.
+- 파일 1개 = 측정 1회(≈7\~15KB). 새 버킷 X, 기존 `<S3_BUCKET>`에 폴더만.
 
 ---
 
@@ -189,7 +189,7 @@ s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json
 
 1. **HTTPS 필수** — 측정웹이 https라 서버가 http면 브라우저가 차단(혼합콘텐츠). → **Render 등 무료 https 호스팅이면 자동 충족(도메인 구매 불필요).** AWS EC2 직접이면 ALB/Nginx+인증서 또는 Cloudflare Tunnel.
 2. **CORS 주소** — `ALLOWED_ORIGIN`을 **측정웹 주소**(`<MEASURE_WEB_URL>`)로 반드시 설정. 안 맞으면 브라우저가 POST 차단(저장 안 됨).
-3. **서버 분리** — PPG(가벼움, numpy/scipy/sklearn ~300MB·RAM ~250MB)와 공감챗봇(`/classify`, torch+모델 RAM 1.2~1.4GB)은 **다른 인스턴스에.** 같은 박스(1GB)에 몰면 OOM.
+3. **서버 분리** — PPG(가벼움, numpy/scipy/sklearn \~300MB·RAM \~250MB)와 공감챗봇(`/classify`, torch+모델 RAM 1.2\~1.4GB)은 **다른 인스턴스에.** 같은 박스(1GB)에 몰면 OOM.
 4. **Python 3.11+** — pkl이 scikit-learn 1.8.0 저장(버전 고정). 핀: `scikit-learn==1.8.0`, `numpy==2.5.4`, `scipy==1.18.1`.
 5. **토큰 인증은 TODO** — 현재 보호는 CORS뿐. `/measure`·`/latest`는 아이디/세션만 알면 호출 가능 → 추후 토큰 인증.
 6. **개인 기준선** — 서버가 RDS에서 그 user의 안정 측정값 조회해 주입(콜드→personal). 현재는 콜드스타트.
@@ -197,7 +197,7 @@ s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json
 ---
 
 ## 8. 측정 정책 (`/config` 참고값)
-- **HRV 하루 횟수: 3회** (`daily_max=3`) · **알람 텀: 90분** (`min_interval_min=90`). 초기값 — 실제 o/x 빈도 보고 60~120 재조정.
+- **HRV 하루 횟수: 3회** (`daily_max=3`) · **알람 텀: 90분** (`min_interval_min=90`). 초기값 — 실제 o/x 빈도 보고 60\~120 재조정.
 - 선택 규칙: 아침 첫 o/x 우선 + 과부하 o/x 하루 1번 + 90분 텀·상한 3번.
 
 ---

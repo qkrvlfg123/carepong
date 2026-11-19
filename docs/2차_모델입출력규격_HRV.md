@@ -28,7 +28,7 @@
   "attempt": 1                 // 선택. 재측정 회차
 }
 ```
-- 서버 검증(`server_rds.py`): `user_id`=`CP-` + 16진수 대문자 8자리(`^CP-[0-9A-F]{8}$`, CarePong 앱이 무작위 발급·개인정보 아님), `fps` 10~120, `waveform` 숫자 1~3600개, 요청 1MB 이하. 안 맞으면 저장 없이 **400** `{status:"invalid", message}` (1MB 초과는 413).
+- 서버 검증(`server_rds.py`): `user_id`=`CP-` + 16진수 대문자 8자리(`^CP-[0-9A-F]{8}$`, CarePong 앱이 무작위 발급·개인정보 아님), `fps` 10\~120, `waveform` 숫자 1\~3600개, 요청 1MB 이하. 안 맞으면 저장 없이 **400** `{status:"invalid", message}` (1MB 초과는 413).
 
 ---
 
@@ -66,7 +66,7 @@
 | | `timestamp` | timestamptz | 측정 시각 |
 | | `trigger` | varchar(16) | manual/overload/morning |
 | 주관 | `self_ox` | varchar(4) | o/x |
-| | `self_level` | smallint | 1~5 |
+| | `self_level` | smallint | 1\~5 |
 | | `attempt` | smallint | 재측정 회차 |
 | **HRV (전체 저장)** | `mean_hr` | real | bpm ★모델 |
 | | `rmssd` | real | ms ★모델 |
@@ -79,13 +79,13 @@
 | | `hf` | real | ⚠️ 비표준 단위 |
 | | `lf_hf` | real | 비율 (hf=0이면 NULL) |
 | | `lf_reliable` | boolean | 60초 측정은 항상 false |
-| | `record_seconds` | real | 첫~마지막 박동 길이 |
+| | `record_seconds` | real | 첫\~마지막 박동 길이 |
 | 품질(SQI·meta) | `skew_sqi` | real | 왜도(>0 통과) |
 | | `band_power_ratio` | real | 심박대역 비율(>0.5 통과) |
 | | `hr_spectral_est` | real | 스펙트럼 추정 심박 |
 | | `n_beats` | integer | 박동 수 |
 | | `removed_ratio` | real | 아티팩트 보간 비율(>0.3이면 reject) |
-| 판정 | `score` | smallint | 0~100 |
+| 판정 | `score` | smallint | 0\~100 |
 | | `verdict` | varchar(8) | deny/observe/confirm |
 | | `grade` | varchar(8) | 저/관찰/고 |
 | | `used_reference` | varchar(12) | personal/coldstart |
