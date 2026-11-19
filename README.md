@@ -13,7 +13,7 @@
 
 ## 개요
 
-손가락 PPG(폰 카메라 30fps)에서 HRV 4피처(mean_hr · rmssd · sdnn · pnn50, 60초 창, 개인 z-score)를 추출해 로지스틱 회귀로 스트레스 점수(0~100)를 산출. 2트랙 스트레스 측정의 **2차(HRV 생체신호) 트랙**으로, 1차(키보드·마우스 행동, [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling))를 생리 지표로 보완.
+손가락 PPG(폰 카메라 30fps)에서 HRV 4피처(mean_hr · rmssd · sdnn · pnn50, 60초 창, 개인 z-score)를 추출해 로지스틱 회귀로 스트레스 점수(0–100)를 산출. 2트랙 스트레스 측정의 **2차(HRV 생체신호) 트랙**으로, 1차(키보드·마우스 행동, [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling))를 생리 지표로 보완.
 
 - **성능.** MAUS 22명 **사람 단위 LOSO AUC 0.722**.
 - **입력·판정.** 원파형 → HRV → 저/관찰/고 판정(경계 38.5·65.7) → RDS·S3 저장.
@@ -29,7 +29,7 @@ flowchart LR
 
 ## 검증 하이라이트
 
-- **사람 단위(LOSO)로만 평가.** 피험자 단위로 끊어 같은 사람의 창이 train/test에 섞이지 않게 함(창 단위 평가의 피험자 누수 차단). CI도 창 단위(0.683~0.760)와 사람 단위(0.645~0.797) 구분 보고.
+- **사람 단위(LOSO)로만 평가.** 피험자 단위로 끊어 같은 사람의 창이 train/test에 섞이지 않게 함(창 단위 평가의 피험자 누수 차단). CI도 창 단위(0.683–0.760)와 사람 단위(0.645–0.797) 구분 보고.
 - **피처는 쌍대조 검정으로 정당화.** HR 추가 여부를 사람 단위 부트스트랩 1000회로 검증(4피처−3피처 +0.065, 98.2% 개선) 후 채택.
 - **안 되는 가설은 기각으로 명시.** 0/2/3-back 3클래스는 HRV로 분리되지 않음(macro-F1 0.36).
 - **한계 명시.** 실험실 N-back(MAUS 22명) 기준, 폰 카메라 실측 이전. 운영 컷은 자체 수집 데이터로 재확정 예정.
@@ -75,10 +75,10 @@ psql -h <host> -U <user> -d <db> -f server/ppg_measure.sql
 | 그룹 | 컬럼 |
 |---|---|
 | 식별 | `id`(PK=measurement_id) · `user_id`(조인 키) · `timestamp` · `trigger` |
-| 주관 | `self_ox` · `self_level`(1~5) · `attempt` |
+| 주관 | `self_ox` · `self_level`(1–5) · `attempt` |
 | HRV ★모델 | `mean_hr` · `rmssd` · `sdnn` · `pnn50` (+ `mean_rr` `sd1` `sd2` `lf` `hf` `lf_hf` `lf_reliable` `record_seconds`) |
 | 품질(SQI) | `skew_sqi` · `band_power_ratio` · `hr_spectral_est` · `n_beats` · `removed_ratio` |
-| 판정 | `score`(0~100) · `verdict`(deny/observe/confirm) · `grade`(저/관찰/고, 경계 38.5·65.7) · `used_reference` · `model_version` |
+| 판정 | `score`(0–100) · `verdict`(deny/observe/confirm) · `grade`(저/관찰/고, 경계 38.5·65.7) · `used_reference` · `model_version` |
 | 메타·포인터 | `fps` · `n_samples` · `status` · `s3_key`(원파형 S3 키) |
 
 `status=ok`일 때만 HRV·판정이 채워지고, 나머지는 NULL. `idx_ppg_measure_user_id`로 조인 조회.
@@ -124,9 +124,9 @@ export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONP
 
 | 항목 | 값 |
 |---|---|
-| LOSO AUC (4피처, 60초, 757창·22명) | **0.722** — 사람 단위 95% CI 0.645~0.797 (창 단위 0.683~0.760) |
-| (참고) 30초 창 LOSO AUC (4피처, 1508창·22명) | **0.712** — 사람 단위 95% CI 0.641~0.780 (창 단위 0.684~0.740) |
-| HR 추가 효과 (4피처 − 3피처) | **+0.065** — 쌍대조 95% CI +0.005~+0.121, 1000회 중 98.2% 개선 |
+| LOSO AUC (4피처, 60초, 757창·22명) | **0.722** — 사람 단위 95% CI 0.645–0.797 (창 단위 0.683–0.760) |
+| (참고) 30초 창 LOSO AUC (4피처, 1508창·22명) | **0.712** — 사람 단위 95% CI 0.641–0.780 (창 단위 0.684–0.740) |
+| HR 추가 효과 (4피처 − 3피처) | **+0.065** — 쌍대조 95% CI +0.005–+0.121, 1000회 중 98.2% 개선 |
 | 관찰구간 (SENS/SPEC 0.85) | 저 < **38.5** ≤ 관찰 < **65.7** ≤ 고 |
 | Youden 컷 (참고) | 49 |
 | 3클래스(0/2/3-back) | **기각** — macro-F1 0.36, 2-back과 3-back이 HRV로 분리되지 않음 |
