@@ -63,7 +63,7 @@ w = n / (n + k)                        # 개인 비중 (0~1)
 μ_eff = w·개인평균 + (1−w)·전체평균       # 중심은 서서히 개인 쪽으로
 z = (x − μ_eff) / 전체공통표준편차         # 스케일은 전체 공통 (개인 std로 나누면 역효과)
 ```
-- 키보드 `k=300`(활동 ~2일 반반), HRV `k=10`(안정측정 ~10회 반반).
+- 키보드 `k=300`(활동 \~2일 반반), HRV `k=10`(안정측정 \~10회 반반).
 - `n=0`(신규 유저) → `w=0` → 전체 평균(콜드스타트). 신규 ID 발급돼도 자동 적용.
 
 ## 적용 순서
@@ -140,7 +140,7 @@ w = n / (n + k)                        # personal weight (0–1)
 μ_eff = w·personal_mean + (1−w)·global_mean   # center drifts gradually toward the person
 z = (x − μ_eff) / global_std           # scale stays global (dividing by personal std backfires)
 ```
-- keyboard `k=300` (~2 active days to half-weight), HRV `k=10` (~10 resting measurements to half-weight).
+- keyboard `k=300` (\~2 active days to half-weight), HRV `k=10` (\~10 resting measurements to half-weight).
 - `n=0` (new user) → `w=0` → global mean (cold start). Applies automatically even when a new ID is issued.
 
 ## Apply order
