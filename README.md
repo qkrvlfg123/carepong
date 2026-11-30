@@ -138,7 +138,7 @@ uvicorn serve:app --host 0.0.0.0 --port 8001   # from 01_코드/
 
 ## Data
 
-AI-Hub "Empathetic Dialogue" corpus (dataSetSn=71305) — 28,638 sessions / ~221,000 speaker utterances, 6 emotions. **Not included due to redistribution restrictions** (obtain from the source).
+AI-Hub "Empathetic Dialogue" corpus (dataSetSn=71305) — 28,638 sessions / \~221,000 speaker utterances, 6 emotions. **Not included due to redistribution restrictions** (obtain from the source).
 
 ## Design rationale (summary)
 
