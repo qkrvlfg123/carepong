@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![personalization](https://img.shields.io/badge/personalization-shrinkage-success)
 
-# carepong-automation — 개인화 파이프라인 자동화
+# carepong-personalization — 개인화 파이프라인 자동화
 
 shrinkage 개인화 배치·실시간 코드 · shrinkage personalization batch & realtime pipeline (CarePong)
 
@@ -17,7 +17,8 @@ shrinkage 개인화 배치·실시간 코드 · shrinkage personalization batch 
 
 - **대상.** 1차(키·마우스 과부하) + 2차(손가락 PPG 스트레스) 공통.
 - **구성.** 공용 전처리 + 키보드/HRV 각각의 기준선(배치)·개인화(실시간) + DB 스키마 + cron.
-- **전체 보고서.** [keyboard-mouse-1st-modeling/docs/final_report.md](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅲ(§4.1\~4.3) 자동화 파이프라인 — 개인화(shrinkage)** 와 **§9.2 자동화 실측 점검** 에 해당.
+- **전체 보고서.** [carepong-keyboard-mouse-model/docs/final_report.md](https://github.com/qkrvlfg123/carepong-keyboard-mouse-model/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅲ(§4.1\~4.3) 자동화 파이프라인 — 개인화(shrinkage)** 와 **§9.2 자동화 실측 점검** 에 해당.
+- **판단 기록.** [docs/decision_log.md](docs/decision_log.md) — 설계 선택을 결정 / 이유 / 근거 수치 / 확인한 방법으로 분리해 정리.
 
 ```mermaid
 flowchart LR
@@ -31,7 +32,7 @@ flowchart LR
 ## 폴더 구조
 
 ```
-carepong-automation/
+carepong-personalization/
 ├─ preprocess/                 # 공용 전처리(재설계 반영)
 │  ├─ dedup_aggregate.py       #  · 분단위 중복제거 + 직전 30분 집계
 │  └─ label_validity.py        #  · 15분 유효창 플래그 + status 4종 순응률
@@ -80,13 +81,50 @@ z = (x − μ_eff) / 전체공통표준편차         # 스케일은 전체 공�
 - **실시간 서빙 — `keyboard/kbd_personalize.py`.** 점수 계산 직전 `get_personalized_features(user_id)`가 직전 30분 활동 창 평균 + `kbd_global_seed` + `kbd_personal_baseline`을 읽어 shrinkage 변환만 하고 모델 입력 16-벡터를 반환. 활동·기준선이 전혀 없으면 `None` → 기존 콜드 로직.
 - **HRV 기준선은 live 조회.** 별도 기준선 테이블 없이 `hrv/hrv_baseline.py`가 `ppg_measure`에서 그 유저의 안정 측정(`status='ok' AND grade='저'`)을 조회한다(키보드는 배치 테이블, HRV는 live — 데이터 희소성 차이에 맞춘 설계).
 
-## 효과 · 배포 실측
+## 검증 · 실측
 
+운영 DB를 직접 조회해, 위 배치·서빙이 코드로만 존재하는 것이 아니라 실제로 돌고 있는지 확인한 결과. 접속 정보·사용자 식별자는 적지 않고 건수·시각만 남긴다.
+
+| 확인 항목 | 결과 |
+|---|---|
+| 배치 스케줄 | EC2 cron 매일 KST 04:00 실행 |
+| 전체 공통 시드 | 1건 생성(`K=300`) |
+| 개인 기준선 | **38명** 생성 |
+| 수집 누적 | `windows` **414,771건** |
+| 최신 수집 창 | **2026-11-09 18:29** |
+| 2차 HRV 적재 | `ppg_measure` **0건** |
+
+- **수집은 끊기지 않았다.** 누적 414,771건은 선행 교차검증 시점의 약 14만 건 대비 약 **3배**이며, 최신 창이 조회한 날 당일분까지 들어와 있다. 수집 자동화가 가동 중임을 뜻한다.
+- **배치가 실제로 실행됐다.** 개인 기준선 38명 **전원의 갱신 시각이 직전 새벽 배치 시각으로 동일**하다. 코드 배포일이 아니라 바로 전 새벽 배치가 돌아 기준선을 다시 쓴 흔적. 한 번 넣어둔 값이 남아 있는 상태와 구분되는 근거.
+- **shrinkage 입력이 실제로 쌓이고 있다.** 각 행의 `n`은 `w = n/(n+k)`의 입력이므로, `n`이 큰 사용자일수록 개인 기준 쪽으로 더 당겨진다. 전체 공통 시드도 1행 있어 신규 사용자의 콜드스타트 기준이 준비된 상태.
 - **개인화 효과(1차 실측).** 글로벌 0.570 → 개인화 **0.619** (+0.049).
-- **배포.** EC2 cron 매일 KST 04:00 배치 실행. 전체 공통 시드 1건(`K=300`) + 개인 기준선 **38명** 생성 확인.
-- **수집.** 배포 RDS `windows` 누적 **414,771건**으로 계속 적재 중.
-- **배치 실행 확인.** `kbd_personal_baseline` 38명 전원의 갱신 시각이 직전 새벽 배치 시각으로 동일 — 코드 배포일이 아니라 cron이 실제로 돌아 기준선을 갱신했음을 뜻한다.
-- **2차 HRV 적재는 대기.** `ppg_measure`는 테이블·판정 코드·S3 설계까지 완료됐으나 현재 **0건** — 측정값의 RDS insert·S3 put 연결이 백엔드 작업으로 남아 있다.
+- **2차 HRV 적재는 대기.** `ppg_measure`는 테이블·판정 코드·S3 설계까지 끝났으나 현재 **0건** — 측정값의 RDS insert·S3 put 연결이 백엔드 작업으로 남아 있어, 실측 적재는 그 연결 이후 시작된다.
+
+정한 근거와 확인 절차는 [docs/decision_log.md](docs/decision_log.md)에 결정 단위로 정리.
+
+## 한계
+
+- **개인화 이득의 통계적 유의는 미달.** +0.049는 자체데이터 기준이고, 표본 31명에서 순열검정 **p = 0.10**으로 0.05를 넘지 못한다. 점추정이 글로벌보다 높고 방향이 공개데이터와 일치한다는 수준으로 읽어야 하며, "통계적으로 입증됐다"고는 말할 수 없다.
+- **`K`·`k`는 재조정 전제의 사전값.** 평가 지표를 보고 고른 값이 아니라 "안정화에 필요한 관측 수"라는 사전 기준으로 정했다. 성능 부풀림을 피하는 선택이지만, 그만큼 현재 데이터 분포에 맞춰 최적화되지도 않았다. 데이터가 쌓이면 재조정한다.
+- **2차 HRV 개인화는 실사용 검증 전.** 적재가 0건이라 콜드스타트 경로까지만 확인된 상태. 안정측정이 쌓인 뒤 personal 승격과 개인화 이득이 실제로 재현되는지는 아직 확인하지 못했다.
+
+## 재현 범위
+
+레포에는 코드와 스키마만 있고 수집 데이터는 없다. 따라서 **외부에서 위 수치를 다시 계산할 수는 없다.** 다시 돌릴 수 있는 것과 못 돌리는 것을 구분해 적는다.
+
+| 대상 | 재현 가능 여부 | 필요 조건 |
+|---|---|---|
+| `schema/ddl.sql` | 가능 | PostgreSQL 인스턴스만 있으면 테이블 생성까지 그대로 재현 |
+| `keyboard/kbd_baseline.py` | 데이터 필요 | `windows` 테이블에 1분 창·16피처가 있어야 기준선 산출 |
+| `keyboard/kbd_personalize.py` | 데이터 필요 | 기준선 테이블 + 직전 30분 활동 창 |
+| `preprocess/dedup_aggregate.py` | 데이터 필요 | 입력 테이블 필요. 중복제거·30분 집계 규칙 자체는 코드로 확인 가능 |
+| `preprocess/label_validity.py` | 데이터 필요 | `self_reports` 테이블 |
+| `hrv/hrv_baseline.py` · `hrv/build_hrv_baselines.py` | 데이터 필요 | `ppg_measure`에 안정측정이 있어야 하며, 현재 운영에서도 0건 |
+| `hrv/stress_judge.py` | 모델 번들 필요 | 학습 번들(`*.pkl`)이 `.gitignore`로 제외돼 레포에 비포함 |
+| 개인화 효과 0.570 → 0.619 | 재현 불가 | 라벨·행동이 모두 있는 자체 수집 데이터 필요. 레포·공개 경로에 비포함 |
+| 실측 건수(414,771 등) | 재현 불가 | 운영 DB 조회 결과. 접속 정보는 비공개 |
+
+변환식·상수·제외 규칙은 데이터 없이도 코드에서 그대로 읽을 수 있고, 같은 입력을 넣으면 같은 출력이 나오도록 배치와 서빙이 전처리 모듈 하나를 공유한다. 재현 가능한 범위는 "규칙의 검증"까지이며, "수치의 재산출"은 수집 데이터를 가진 환경에서만 가능.
 
 ## 적용 순서
 
@@ -129,7 +167,7 @@ flowchart LR
 ## Project structure
 
 ```
-carepong-automation/
+carepong-personalization/
 ├─ preprocess/                 # shared preprocessing
 │  ├─ dedup_aggregate.py       #  · per-minute de-dup + last-30-min aggregation
 │  └─ label_validity.py        #  · 15-min valid-window flag + 4-status compliance

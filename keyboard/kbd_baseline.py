@@ -78,7 +78,11 @@ def _db():
 # ── 실사용자 필터 ──────────────────────────────────────────────────
 # 자동화 테스트 제외 = 실제 규칙 windows.session_id LIKE 'ses_smoke_%' (SQL에서 거름).
 # 품질이상(중복 과다) 계정은 user_id 프리픽스로 추가 제외.
-QUALITY_EXCLUDE_PREFIX = ('<ACCOUNT_PREFIX>',)   # 중복 과다 계정(혜윤 학원PC) 등 품질 제외
+# 실제 값은 환경변수로 주입한다. 쉼표로 여러 개를 줄 수 있다.
+#   예) QUALITY_EXCLUDE_PREFIX=abcd1234,efgh5678
+QUALITY_EXCLUDE_PREFIX = tuple(
+    p.strip() for p in os.environ.get("QUALITY_EXCLUDE_PREFIX", "").split(",") if p.strip()
+)
 
 
 def _expand(features):
@@ -103,7 +107,7 @@ def main():
     by_user = defaultdict(list); allv = []
     skipped = 0
     for uid, feats in rows:
-        if str(uid).startswith(QUALITY_EXCLUDE_PREFIX):       # 품질이상 계정 제외
+        if QUALITY_EXCLUDE_PREFIX and str(uid).startswith(QUALITY_EXCLUDE_PREFIX):  # 품질이상 계정 제외
             skipped += 1
             continue
         v = _expand(feats)
