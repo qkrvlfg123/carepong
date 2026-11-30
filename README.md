@@ -4,7 +4,7 @@
 
 데스크톱 펫 서비스 케어퐁의 데이터 분석 파트를 정리한 저장소. 앱, 백엔드, 수집 서버는 포함하지 않는다.
 
-트리거 방식이 자가보고 응답에 주는 효과를 교란 보정해 추정한 준실험 분석은 [`trigger_effect/`](trigger_effect/) 에 있다.
+트리거 방식이 자가보고 응답에 주는 효과를 교란 보정해 추정한 준실험 분석은 [`trigger_effect/`](trigger_effect/) 에 있다. 통계 용어 없는 설명은 [`trigger_effect/쉬운설명.md`](trigger_effect/쉬운설명.md).
 
 ## 배경
 
