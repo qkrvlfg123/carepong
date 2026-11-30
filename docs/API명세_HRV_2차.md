@@ -5,7 +5,9 @@
 > 폰은 원파형만 보내고 **계산·판정·저장은 전부 서버.**
 >
 > **경로 접두어:** 백엔드 API 규칙상 모든 엔드포인트에 **`/v1/`** 접두어가 붙는다 (예: `POST /v1/measure`). 아래 예시는 논리 경로로 쓰되, 실제 배포는 `/v1/…`. (측정웹은 서버 주소 확정 시 경로까지 내가 맞춘다)
-> **배포:** 도메인 구매 불필요 — **Render 등 무료 HTTPS 호스팅**이면 충분. 나오는 `https://xxxx.onrender.com` 주소만 공유하면 측정웹에 연결.
+> **배포:** 도메인 구매 불필요 — **Render 등 무료 HTTPS 호스팅**이면 충분. 호스팅이 발급한 주소(`<PPG_SERVER_URL>`)만 공유하면 측정웹에 연결.
+>
+> 이 문서의 `<S3_BUCKET>`·`<PPG_SERVER_URL>`·`<MEASURE_WEB_URL>`은 자리표시자. **실제 값은 환경변수로 주입한다**(`PPG_S3_BUCKET`·`ALLOWED_ORIGIN`, 측정웹은 `window.PPG_SERVER_URL`). `CP-0A1B2C3D`은 회원번호 예시.
 
 ---
 
@@ -163,7 +165,7 @@ data: {"id":"a1b2c3d4e5f6","status":"ok","score":52,"grade":"관찰","verdict":"
 s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json
 ```
 - 내용 `{ waveform[], fps, user_id, measurement_id, timestamp }`. `process_ppg` **전에 먼저 put**(실패해도 원파형 보존).
-- 파일 1개 = 측정 1회(≈7\~15KB). 새 버킷 X, 기존 `<S3_BUCKET>`에 폴더만.
+- 파일 1개 = 측정 1회(≈7\~15KB). 새 버킷 X, 기존 버킷(`<S3_BUCKET>`)에 폴더만.
 
 ---
 
@@ -172,7 +174,7 @@ s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json
 | 변수 | 값 |
 | --- | --- |
 | `DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD` | RDS(PostgreSQL) 접속 (PORT 기본 5432) |
-| `PPG_S3_BUCKET` | `<S3_BUCKET>` |
+| `PPG_S3_BUCKET` | `<S3_BUCKET>` ← 원파형 버킷 이름 |
 | **`ALLOWED_ORIGIN`** | **`<MEASURE_WEB_URL>`** ← 측정웹 주소 (CORS, 반드시) |
 | AWS 자격증명 | IAM 역할 권장 (로컬이면 `AWS_ACCESS_KEY_ID`/`SECRET`/`DEFAULT_REGION`) |
 | `PORT` | 공감챗봇(8001)과 겹치지 않게 (예: 8002) |
@@ -188,7 +190,7 @@ s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json
 ## 7. ⚠️ 배포 시 주의
 
 1. **HTTPS 필수** — 측정웹이 https라 서버가 http면 브라우저가 차단(혼합콘텐츠). → **Render 등 무료 https 호스팅이면 자동 충족(도메인 구매 불필요).** AWS EC2 직접이면 ALB/Nginx+인증서 또는 Cloudflare Tunnel.
-2. **CORS 주소** — `ALLOWED_ORIGIN`을 **측정웹 주소**(`<MEASURE_WEB_URL>`)로 반드시 설정. 안 맞으면 브라우저가 POST 차단(저장 안 된다).
+2. **CORS 주소** — `ALLOWED_ORIGIN`을 **측정웹 주소**(`<MEASURE_WEB_URL>`)로 반드시 설정. 비었거나 안 맞으면 브라우저가 POST 차단(저장 안 된다).
 3. **서버 분리** — PPG(가벼움, numpy/scipy/sklearn \~300MB·RAM \~250MB)와 공감챗봇(`/classify`, torch+모델 RAM 1.2\~1.4GB)은 **다른 인스턴스에.** 같은 박스(1GB)에 몰면 OOM.
 4. **Python 3.11+** — pkl이 scikit-learn 1.8.0 저장(버전 고정). 핀: `scikit-learn==1.8.0`, `numpy==2.5.4`, `scipy==1.18.1`.
 5. **토큰 인증은 TODO** — 현재 보호는 CORS뿐. `/measure`·`/latest`는 아이디/세션만 알면 호출 가능 → 추후 토큰 인증.

@@ -4,6 +4,8 @@
 
 백엔드/서버 담당자가 PPG 판정 서버를 받아 배포·연결할 때 보는 설명서.
 
+> 이 문서의 `<S3_BUCKET>`·`<PPG_SERVER_URL>`·`<MEASURE_WEB_URL>`은 자리표시자. **실제 값은 환경변수로 주입한다** (`S3_BUCKET`/`PPG_S3_BUCKET`, `ALLOWED_ORIGIN`) — 레포에는 넣지 않는다.
+
 ---
 
 ## 0. 배포 방식 — 백엔드 흡수 (확정)
@@ -51,7 +53,8 @@
 
 ```bash
 python server/package_model.py
-aws s3 cp dist/carepong_ppg_hrv_v5_2026-10-24.zip s3://<S3_BUCKET>/models/
+export S3_BUCKET=<버킷 이름>
+aws s3 cp dist/carepong_ppg_hrv_v5_2026-10-24.zip "s3://$S3_BUCKET/models/"
 ```
 
 **(2) RDS 테이블 만들기** (처음 한 번):
@@ -60,15 +63,17 @@ aws s3 cp dist/carepong_ppg_hrv_v5_2026-10-24.zip s3://<S3_BUCKET>/models/
 psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql
 ```
 
-**(3) 돌리기** — EC2에 `deploy.sh`만 복사해서 실행. 맨 위 `S3_MODEL_URI`·`PORT` 두 줄만 바꾸면 된다:
+**(3) 돌리기** — EC2에 `deploy.sh`만 복사해서 실행. 버킷·패키지 키·포트는 모두 환경변수로 넣는다:
 
 ```bash
-bash deploy.sh
+S3_BUCKET=<버킷 이름> bash deploy.sh
+# 패키지 키·포트를 바꿀 때: S3_MODEL_KEY=models/<zip 이름> PORT=8002
 ```
 
 `deploy.sh`가 하는 일: S3에서 zip 받기 → `\~/carepong-ppg/`에 풀기 → venv에 `requirements-serve.txt` 설치 → `uvicorn server_rds:app --host 0.0.0.0 --port 8002`.
+`S3_BUCKET`이 없으면 스크립트가 바로 멈춘다(실제 버킷 이름을 레포에 두지 않는 구조).
 처음 실행이면 `\~/carepong-ppg/.env`를 만들고 멈춘다 → `DB_*`·`PPG_S3_BUCKET`·`ALLOWED_ORIGIN` 채우고 다시 실행.
-새 모델 버전은 zip을 새 이름으로 올리고 `S3_MODEL_URI`만 바꿔 다시 실행(`.env`·venv는 유지).
+새 모델 버전은 zip을 새 이름으로 올리고 `S3_MODEL_KEY`만 바꿔 다시 실행(`.env`·venv는 유지).
 
 확인: `curl localhost:8002/health` → `model_loaded`·`db`·`s3_bucket`이 모두 `true`. Swagger: `http://<EC2>:8002/docs`
 
@@ -119,7 +124,8 @@ POST /measure
 
 ## 7. 주의사항
 
-- **측정웹 주소:** `index.html`의 `DEFAULT_SERVER`를 이 서버 주소로 바꿔야 한다(`okServer`는 자동으로 따라간다). CORS는 `.env`의 `ALLOWED_ORIGIN`(측정웹 주소)만 허용.
+- **서버 주소 주입:** `index.html`은 서버 주소를 하드코딩하지 않는다. 배포 산출물에서 `window.PPG_SERVER_URL`에 판정 서버 주소(`<PPG_SERVER_URL>`)를 넣으면 `DEFAULT_SERVER`·`okServer`가 그 값을 따라간다. 비워 두면 서버 전송 없이 심박수만 로컬 계산한다(판정 없음).
+- **CORS:** `.env`의 `ALLOWED_ORIGIN`(측정웹 주소 `<MEASURE_WEB_URL>`)만 허용. 미설정이면 허용 목록이 비어 브라우저 요청이 전부 차단된다.
 - **🔒 실서비스 전 필수 TODO — 토큰 인증:** 지금은 요청의 `user_id`를 그대로 믿는다(내부 테스터 단계). kit(QR에 서명 토큰)·측정웹(토큰 전달)·서버(서명 검증) 3곳 동시 변경 필요.
 - **HTTPS:** 측정웹(Vercel, https)에서 호출하려면 서버도 https여야 한다(브라우저 혼합 콘텐츠 차단) → ALB+ACM 또는 Nginx+인증서를 앞단에.
 - **검증:** 가짜 DB·S3로 정상/잡음/에러 3케이스와 입력 검증·CORS·오류 숨김 확인. 실제 AWS 연결은 배포 때 `/health`로 확인.

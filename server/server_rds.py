@@ -16,8 +16,8 @@ server_sheet.py와 계산·판정은 같고, 저장만 다르다.
 
 [환경변수]
   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD : RDS(PostgreSQL) 접속
-  PPG_S3_BUCKET : 원파형 버킷 (예: <S3_BUCKET>)
-  ALLOWED_ORIGIN: CORS 허용 측정웹 주소 (기본 <MEASURE_WEB_URL>)
+  PPG_S3_BUCKET : 원파형 버킷 이름 (실제 값은 환경변수로 주입. .env.example 참고)
+  ALLOWED_ORIGIN: CORS 허용 측정웹 주소 (실제 값은 환경변수로 주입. 미설정이면 브라우저 요청 전부 차단)
   AWS 자격증명  : EC2 IAM 역할 권장. 로컬이면 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_DEFAULT_REGION
   PORT          : 기본 8002 (python server_rds.py 로 띄울 때만. uvicorn은 --port)
 
@@ -53,7 +53,7 @@ DB_CONF = {k: os.environ.get(f"DB_{k.upper()}", "").strip()
            for k in ("host", "port", "name", "user", "password")}
 S3_BUCKET = os.environ.get("PPG_S3_BUCKET", "").strip()
 S3_PREFIX = "raw/ppg-waveforms"
-ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "<MEASURE_WEB_URL>").strip().rstrip("/")
+ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "").strip().rstrip("/")   # 측정웹 주소. 하드코딩하지 않는다
 
 # ── 입력 검증 (측정웹과 같은 ID 규칙 · 메모리 폭주 방지) ──
 ID_RE = re.compile(r"CP-[0-9A-F]{8}")        # CarePong 회원번호: CP- + 16진수 대문자 8자리 (앱이 randomBytes(4) 발급, 예: CP-0A1B2C3D)
@@ -122,7 +122,9 @@ def _ox(v):
 
 app = FastAPI(title="CarePong PPG(HRV) Stress Server", version="v5")
 # CORS: 측정웹 주소만 허용 (브라우저 요청만 막음 — 직접 호출 차단은 토큰 인증 TODO, README 참고)
-app.add_middleware(CORSMiddleware, allow_origins=[ALLOWED_ORIGIN], allow_methods=["GET", "POST"],
+# ALLOWED_ORIGIN 미설정이면 허용 목록이 비어 브라우저 요청이 전부 차단된다 → 배포 시 환경변수로 넣는다
+app.add_middleware(CORSMiddleware, allow_origins=[ALLOWED_ORIGIN] if ALLOWED_ORIGIN else [],
+                   allow_methods=["GET", "POST"],
                    allow_headers=["Content-Type", "ngrok-skip-browser-warning"])
 
 
@@ -280,7 +282,7 @@ if __name__ == "__main__":
     print(f"  · 모델 로드: {'O' if HAVE_MODEL else 'X'}")
     print(f"  · RDS: {DB_CONF['host'] or 'X (DB_HOST 환경변수 없음)'}")
     print(f"  · S3 : {S3_BUCKET or 'X (PPG_S3_BUCKET 환경변수 없음)'}")
-    print(f"  · CORS 허용: {ALLOWED_ORIGIN}")
+    print(f"  · CORS 허용: {ALLOWED_ORIGIN or 'X (ALLOWED_ORIGIN 환경변수 없음 — 브라우저 요청 차단)'}")
     print(f"  · 포트: {port}")
     print("=" * 56)
     uvicorn.run(app, host="0.0.0.0", port=port)

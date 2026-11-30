@@ -7,7 +7,9 @@ EC2의 deploy.sh가 이 zip을 S3에서 받아 풀고 uvicorn으로 띄운다.
 
 사용 (저장소 루트 또는 server/ 어디서든):
   python server/package_model.py            → dist/carepong_ppg_hrv_v5_<날짜>.zip
-  aws s3 cp dist/carepong_ppg_hrv_v5_<날짜>.zip s3://<S3_BUCKET>/models/
+  aws s3 cp dist/carepong_ppg_hrv_v5_<날짜>.zip "s3://$S3_BUCKET/models/"
+
+버킷 이름은 레포에 두지 않고 `S3_BUCKET` 환경변수로 주입한다.
 """
 import os, sys, zipfile
 from datetime import date
@@ -34,7 +36,8 @@ def main():
             z.write(os.path.join(ROOT, p), name)
     print(f"생성: {out}")
     for name in FILES: print(f"  · {name}")
-    print(f"\n업로드:  aws s3 cp \"{out}\" s3://<S3_BUCKET>/models/")
+    bucket = os.environ.get("S3_BUCKET") or os.environ.get("PPG_S3_BUCKET") or "$S3_BUCKET"
+    print(f"\n업로드:  aws s3 cp \"{out}\" \"s3://{bucket}/models/\"")
 
 if __name__ == "__main__":
     main()

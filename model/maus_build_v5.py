@@ -8,7 +8,8 @@ maus_our_60s.csv (60초 창 · rest 포함=저부하) 로
   3) pop_stats = 저부하(label 0) 창의 평균·표준편차(ddof=0) — 개인 기준선이 없을 때 쓰는 집단 기준
 을 묶어 joblib.dump. 참조 pkl이 있으면 값을 비교해 재현 여부를 출력.
 
-사용:  python maus_build_v5.py [출력=ppg_stress_base_maus_60s.pkl] [참조=../pillymon-ppg-server/ppg_stress_base_maus_60s.pkl]
+사용:  python maus_build_v5.py [출력=ppg_stress_base_maus_60s.pkl] [참조=<이전 pkl 경로>]
+      참조 기본값 `ppg_stress_base_maus_60s_ref.pkl` 이 없으면 비교만 건너뛴다.
 """
 import os, sys, numpy as np, pandas as pd, joblib
 from sklearn.linear_model import LogisticRegression
@@ -65,7 +66,7 @@ def compare(b, r):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "ppg_stress_base_maus_60s.pkl"
-    ref = sys.argv[2] if len(sys.argv) > 2 else "../pillymon-ppg-server/ppg_stress_base_maus_60s.pkl"
+    ref = sys.argv[2] if len(sys.argv) > 2 else "ppg_stress_base_maus_60s_ref.pkl"
     b = build()
     joblib.dump(b, out)
     print(f"저장: {out}  (loso_auc {b['loso_auc']:.4f}, cutoff {b['cutoff_score']})")

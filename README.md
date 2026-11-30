@@ -18,6 +18,7 @@
 - **성능.** MAUS 22명 **사람 단위 LOSO AUC 0.722**(개인 안정기준이 쌓인 뒤의 상한). 개인 기준선이 없는 **첫 측정은 0.579**.
 - **입력·판정.** 원파형 → HRV → 저/관찰/고 판정(경계 38.5·65.7) → RDS·S3 저장.
 - **전체 보고서.** 방법론·검증 전 과정은 [`keyboard-mouse-1st-modeling/docs/final_report.md`](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) PART Ⅳ·Ⅴ.
+- **판단 기록.** 설계 선택의 이유·근거 수치·확인 방법은 [`docs/decision_log.md`](docs/decision_log.md).
 
 ```mermaid
 flowchart LR

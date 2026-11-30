@@ -4,9 +4,13 @@
 # 처음 한 번: APP_DIR/.env 를 채워 둘 것 (.env.example 참고, 이 스크립트가 없으면 만들어 주고 멈춤)
 set -euo pipefail
 
-# ▼▼ 바꿀 곳: S3 패키지 경로 · 포트 ▼▼
-S3_MODEL_URI="s3://<S3_BUCKET>/models/carepong_ppg_hrv_v5_2026-10-24.zip"
-PORT=8002
+# ▼▼ 환경변수로 넣을 곳: 버킷 · 패키지 키 · 포트 ▼▼
+# 실제 버킷 이름은 레포에 두지 않고 환경변수로 주입한다.
+#   예: S3_BUCKET=<your-bucket-name> bash deploy.sh
+S3_BUCKET="${S3_BUCKET:?S3_BUCKET 환경변수를 설정한다 (원파형·모델 버킷 이름)}"
+S3_MODEL_KEY="${S3_MODEL_KEY:-models/carepong_ppg_hrv_v5_2026-10-24.zip}"
+S3_MODEL_URI="s3://${S3_BUCKET}/${S3_MODEL_KEY}"
+PORT="${PORT:-8002}"
 # ▲▲ ─────────────────────────────── ▲▲
 
 APP_DIR="${APP_DIR:-$HOME/carepong-ppg}"      # 풀 위치 (.env·venv도 여기)
