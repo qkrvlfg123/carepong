@@ -3,7 +3,7 @@
 직장인의 메시지를 받아 **6종 감정으로 분류**하고, 감정에 맞는 전략으로 **공감 답변을 생성**하는 챗봇의 모델·서빙 파트.
 담당: 박혜윤 (DA / 모델링)
 
-전체 보고서: [keyboard-mouse-1st-modeling/docs/final_report.md](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅶ(§8.1\~8.5) 감정분류 딥러닝 모델(공감챗봇)** 중 프롬프트·라우팅·서빙 파트.
+전체 보고서: [carepong-keyboard-mouse-model/docs/final_report.md](https://github.com/qkrvlfg123/carepong-keyboard-mouse-model/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅶ(§8.1\~8.5) 감정분류 딥러닝 모델(공감챗봇)** 중 프롬프트·라우팅·서빙 파트.
 
 ---
 
