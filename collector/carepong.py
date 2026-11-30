@@ -47,8 +47,10 @@ print("="*50)
 # ── PPG 측정 주소 (이 버전은 QR 미사용 / 2차에서 사용) ──
 # QR에 서버 주소 + 본인 ID(PERSON_ID)를 실어, 키보드 데이터와 PPG 데이터가 같은 ID로 이어짐.
 import urllib.parse
-PPG_PAGE   = "<MEASURE_WEB_URL>/"
-PPG_SERVER = "<PPG_SERVER_URL>"
+# 측정 웹 주소. 실제 값은 환경변수로 주입한다.
+PPG_PAGE   = os.environ.get("MEASURE_WEB_URL", "").strip()
+# 측정 서버 주소. 실제 값은 환경변수로 주입한다.
+PPG_SERVER = os.environ.get("PPG_SERVER_URL", "").strip()
 PPG_URL = PPG_PAGE + "?server=" + urllib.parse.quote(PPG_SERVER, safe="") + "&user=" + urllib.parse.quote(PERSON_ID)
 QR_IMG_PATH = None
 # 자가보고 정답지(O/X·1~5)를 QR에 실어 측정 웹→서버→시트에 함께 저장

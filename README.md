@@ -1,4 +1,4 @@
-# keyboard-mouse-1st-modeling
+# carepong-keyboard-mouse-model
 
 케어퐁(CarePong) 1차 — 키보드·마우스 기반 **업무 과부하 감지 모델**
 
@@ -181,7 +181,7 @@ train과 LOSO의 격차(−0.31)가 곧 표본이 외운 거품이다. 신호는
 ## 폴더 구조
 
 ```
-keyboard-mouse-1st-modeling/
+carepong-keyboard-mouse-model/
 ├── predict.py                        # 추론 (순수 numpy) — predict(features) → {stress_score, level, ...}
 ├── models/
 │   ├── model_v1.json                 # 16피처 모델 (계수·표준화·isotonic·컷 50/63)
