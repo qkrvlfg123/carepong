@@ -14,7 +14,7 @@
 - `ppg_pipeline.py` — 원파형 → HRV (파형 처리·피크검출)
 - `stress_judge.py` — HRV → 점수·판정 (저/관찰/고)
 - `ppg_stress_base_maus_60s.pkl` — 모델 (v5)
-- `server_rds.py` = 엔드포인트 흐름(입력검증 → S3 put → 모델 판정 → RDS insert → 응답)의 **참고 구현**. 백엔드 프레임워크(`ppg.py`)에 이 흐름 그대로 옮기면 됨.
+- `server_rds.py` = 엔드포인트 흐름(입력검증 → S3 put → 모델 판정 → RDS insert → 응답)의 **참고 구현**. 백엔드 프레임워크(`ppg.py`)에 이 흐름 그대로 옮기면 된다.
 
 **② RDS — 피처들(HRV 지표·판정):**
 - `ppg_measure.sql` 그대로 실행 → 테이블 하나 생성. 1측정 = 1행.
@@ -22,13 +22,13 @@
 **③ S3 — 원파형(raw):**
 - `s3://<S3_BUCKET>/raw/ppg-waveforms/<user_id>/<measurement_id>.json` (기존 버킷에 폴더만).
 
-> 즉 **모델 서빙은 백엔드 흡수 · 피처는 RDS · raw는 S3.** 아래 2\~7장은 상세(입출력·권한·저장 구조)이고, `deploy.sh`로 "따로 띄워 보는" 부분(2\~3장)은 테스트·참고용이다.
+> 즉 **모델 서빙은 백엔드 흡수 · 피처는 RDS · raw는 S3.** 아래 2\~7장은 상세(입출력·권한·저장 구조)이고, `deploy.sh`로 "따로 띄워 보는" 부분(2\~3장)은 테스트·참고용.
 
-## 1. 이 서버가 뭔지
+## 1. 서버 개요
 
-- 폰 측정웹이 보낸 **손가락 PPG 원파형(60초)**을 받아 HRV를 계산하고, **스트레스 고부하 점수(0\~100)와 등급(저/관찰/고)**을 돌려줌.
+- 폰 측정웹이 보낸 **손가락 PPG 원파형(60초)**을 받아 HRV를 계산하고, **스트레스 고부하 점수(0\~100)와 등급(저/관찰/고)**을 돌려준다.
 - 모델: 로지스틱 회귀 (`ppg_stress_base_maus_60s.pkl`, v5) — 4피처 `mean_hr·rmssd·sdnn·pnn50`, 개인 z-score. MAUS 22명 LOSO AUC 0.722.
-- **CPU만, 가벼움** (pkl 2KB, 측정 1건 계산 1초 미만). GPU 불필요.
+- **CPU만, 가볍다** (pkl 2KB, 측정 1건 계산 1초 미만). GPU 불필요.
 - **챗봇과 다른 점: 데이터를 쌓는다.** 측정마다 원파형은 S3, 결과 1행은 RDS에 저장(아래 4).
 
 ## 2. 넘기는 것 — 서빙 패키지 zip
@@ -60,14 +60,14 @@ aws s3 cp dist/carepong_ppg_hrv_v5_2026-10-24.zip s3://<S3_BUCKET>/models/
 psql -h <DB_HOST> -U <DB_USER> -d <DB_NAME> -f ppg_measure.sql
 ```
 
-**(3) 돌리기** — EC2에 `deploy.sh`만 복사해서 실행. 맨 위 `S3_MODEL_URI`·`PORT` 두 줄만 바꾸면 됨:
+**(3) 돌리기** — EC2에 `deploy.sh`만 복사해서 실행. 맨 위 `S3_MODEL_URI`·`PORT` 두 줄만 바꾸면 된다:
 
 ```bash
 bash deploy.sh
 ```
 
-`deploy.sh`가 하는 일: S3에서 zip 받기 → `~/carepong-ppg/`에 풀기 → venv에 `requirements-serve.txt` 설치 → `uvicorn server_rds:app --host 0.0.0.0 --port 8002`.
-처음 실행이면 `~/carepong-ppg/.env`를 만들고 멈춤 → `DB_*`·`PPG_S3_BUCKET`·`ALLOWED_ORIGIN` 채우고 다시 실행.
+`deploy.sh`가 하는 일: S3에서 zip 받기 → `\~/carepong-ppg/`에 풀기 → venv에 `requirements-serve.txt` 설치 → `uvicorn server_rds:app --host 0.0.0.0 --port 8002`.
+처음 실행이면 `\~/carepong-ppg/.env`를 만들고 멈춘다 → `DB_*`·`PPG_S3_BUCKET`·`ALLOWED_ORIGIN` 채우고 다시 실행.
 새 모델 버전은 zip을 새 이름으로 올리고 `S3_MODEL_URI`만 바꿔 다시 실행(`.env`·venv는 유지).
 
 확인: `curl localhost:8002/health` → `model_loaded`·`db`·`s3_bucket`이 모두 `true`. Swagger: `http://<EC2>:8002/docs`
@@ -76,7 +76,7 @@ bash deploy.sh
 > ⚠ **scikit-learn 1.8.0 고정** — pkl 저장 버전과 다르면 로드 경고·오동작 가능.
 > 상시 운영은 systemd나 `nohup bash deploy.sh &`로 띄울 것(deploy.sh는 포그라운드 실행).
 
-## 4. 저장 — 챗봇과 달리 데이터를 쌓음
+## 4. 저장 — 챗봇과 달리 데이터 적재
 
 | 어디 | 무엇 | 언제 |
 |---|---|---|
@@ -114,12 +114,12 @@ POST /measure
 - `grade`: 저(<38.5) / 관찰(38.5\~65.7) / 고(≥65.7) → 화면 표시: 여유로워요 / 살짝 긴장했을 수 있어요 / 주의가 필요해요 (API 값은 저/관찰/고 그대로)
 - 품질 미달: `{"status": "low_quality" | "insufficient_beats", "id", "action": "재측정 요청"}`
 - 처리 오류: `{"status": "error", "id", "message": "측정 처리 중 오류 — 다시 측정해 주세요"}`
-- 입력 검증 실패(저장 안 함): **400** `{"status": "invalid", "message"}` — `user_id`는 `^CP-[0-9A-F]{8}$`, `fps` 10\~120, `waveform` 숫자 1\~3600개. 1MB 초과는 **413**.
-- 저장 실패 시 응답에 `s3_error: true` / `db_error: true`만 붙음(원문은 서버 로그).
+- 입력 검증 실패(미저장): **400** `{"status": "invalid", "message"}` — `user_id`는 `^CP-[0-9A-F]{8}$`, `fps` 10\~120, `waveform` 숫자 1\~3600개. 1MB 초과는 **413**.
+- 저장 실패 시 응답에 `s3_error: true` / `db_error: true`만 붙는다(원문은 서버 로그).
 
 ## 7. 주의사항
 
-- **측정웹 주소:** `index.html`의 `DEFAULT_SERVER`를 이 서버 주소로 바꿔야 함(`okServer`는 자동으로 따라감). CORS는 `.env`의 `ALLOWED_ORIGIN`(측정웹 주소)만 허용.
-- **🔒 실서비스 전 필수 TODO — 토큰 인증:** 지금은 요청의 `user_id`를 그대로 믿음(내부 테스터 단계). kit(QR에 서명 토큰)·측정웹(토큰 전달)·서버(서명 검증) 3곳 동시 변경 필요.
-- **HTTPS:** 측정웹(Vercel, https)에서 호출하려면 서버도 https여야 함(브라우저 혼합 콘텐츠 차단) → ALB+ACM 또는 Nginx+인증서를 앞단에.
+- **측정웹 주소:** `index.html`의 `DEFAULT_SERVER`를 이 서버 주소로 바꿔야 한다(`okServer`는 자동으로 따라간다). CORS는 `.env`의 `ALLOWED_ORIGIN`(측정웹 주소)만 허용.
+- **🔒 실서비스 전 필수 TODO — 토큰 인증:** 지금은 요청의 `user_id`를 그대로 믿는다(내부 테스터 단계). kit(QR에 서명 토큰)·측정웹(토큰 전달)·서버(서명 검증) 3곳 동시 변경 필요.
+- **HTTPS:** 측정웹(Vercel, https)에서 호출하려면 서버도 https여야 한다(브라우저 혼합 콘텐츠 차단) → ALB+ACM 또는 Nginx+인증서를 앞단에.
 - **검증:** 가짜 DB·S3로 정상/잡음/에러 3케이스와 입력 검증·CORS·오류 숨김 확인. 실제 AWS 연결은 배포 때 `/health`로 확인.
