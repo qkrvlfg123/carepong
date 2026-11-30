@@ -15,8 +15,9 @@
 
 손가락 PPG(폰 카메라 30fps)에서 HRV 4피처(mean_hr · rmssd · sdnn · pnn50, 60초 창, 개인 z-score)를 추출해 로지스틱 회귀로 스트레스 점수(0–100)를 산출. 2트랙 스트레스 측정의 **2차(HRV 생체신호) 트랙**으로, 1차(키보드·마우스 행동, [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling))를 생리 지표로 보완.
 
-- **성능.** MAUS 22명 **사람 단위 LOSO AUC 0.722**.
+- **성능.** MAUS 22명 **사람 단위 LOSO AUC 0.722**(개인 안정기준이 쌓인 뒤의 상한). 개인 기준선이 없는 **첫 측정은 0.579**.
 - **입력·판정.** 원파형 → HRV → 저/관찰/고 판정(경계 38.5·65.7) → RDS·S3 저장.
+- **전체 보고서.** 방법론·검증 전 과정은 [`keyboard-mouse-1st-modeling/docs/final_report.md`](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) PART Ⅳ·Ⅴ.
 
 ```mermaid
 flowchart LR
@@ -128,8 +129,9 @@ export PYTHONPATH="../model:../eval"          # Windows PowerShell: $env:PYTHONP
 | (참고) 30초 창 LOSO AUC (4피처, 1508창·22명) | **0.712** — 사람 단위 95% CI 0.641–0.780 (창 단위 0.684–0.740) |
 | HR 추가 효과 (4피처 − 3피처) | **+0.065** — 쌍대조 95% CI +0.005–+0.121, 1000회 중 98.2% 개선 |
 | 관찰구간 (SENS/SPEC 0.85) | 저 < **38.5** ≤ 관찰 < **65.7** ≤ 고 |
+| 콜드스타트(첫 측정, 인구 기준 z-score) | **0.579** — 95% CI 0.536–0.620. 개인 측정이 쌓이면 shrinkage 로 0.722 까지 상승 |
 | Youden 컷 (참고) | 49 |
-| 3클래스(0/2/3-back) | **기각** — macro-F1 0.36, 2-back과 3-back이 HRV로 분리되지 않는다 |
+| 3클래스(0/2/3-back) | **기각** — macro-F1 0.36. 중간 난이도(2-back)가 저·과 어느 쪽과도 잘 갈리지 않는다(정답 51/220). 저↔과 직접 오분류는 20.6%로 낮아 순서 구조는 유지되고, 이진(저 vs 중+과)으로 합치면 AUC 0.649로 회복된다 |
 
 ## 데이터
 
@@ -163,7 +165,7 @@ MAUS 원본과 그로부터 추출한 결과 csv(`data/maus_our_*.csv`, `maus_hr
 
 Extracts 4 HRV features (mean_hr · rmssd · sdnn · pnn50; 60-s window, personal z-score) from finger PPG (phone camera 30fps) and produces a 0–100 stress score via logistic regression. The **Stage 2 (HRV physiological) track** of 2-track stress sensing, complementing Stage 1 (keyboard/mouse behavior, [keyboard-mouse-1st-modeling](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling)) with a physiological signal.
 
-- **Performance.** MAUS 22 subjects, **person-level LOSO AUC 0.722**.
+- **Performance.** MAUS 22 subjects, **person-level LOSO AUC 0.722** (upper bound once a personal baseline exists). The **first measurement is 0.579**.
 - **Input & decision.** raw waveform → HRV → low/observe/high verdict (bounds 38.5·65.7) → RDS·S3 storage.
 
 ```mermaid
