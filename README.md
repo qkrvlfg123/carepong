@@ -15,6 +15,8 @@
 
 CarePong 2차 **손가락 PPG 측정 프론트**. 사용자가 QR로 이 페이지를 열어 폰 카메라에 손가락을 올리면 \~60초 PPG 원파형을 수집해 PPG 서버(`POST /measure`)로 전송하고, 반환된 스트레스 점수·판정(저/관찰/고)을 표시. 모델·판정은 서버([carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv))가 담당하며, 이 레포는 **측정 UI만** 포함.
 
+전체 보고서: [keyboard-mouse-1st-modeling/docs/final_report.md](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) — 이 레포는 보고서 **§6.3 측정웹(Vercel) + 서버 배포** 에 해당.
+
 ```mermaid
 flowchart LR
     A["QR 스캔"] --> B["측정 웹 열림<br/>index.html"]
@@ -23,6 +25,24 @@ flowchart LR
     D --> E["POST /measure<br/>(PPG 서버)"]
     E --> F["점수·판정 표시<br/>저/관찰/고"]
 ```
+
+## 측정 흐름 · 서버 역할 분담
+
+폰은 원파형 수집·전송만 하고 계산하지 않는다. 산출·판정·저장은 전부 서버(Render) 몫.
+
+- `POST /measure` — 원파형 수신 → HRV 파생변수 산출 → 판정.
+- 저장 — RDS `ppg_measure`에 결과 저장 + S3에 원파형 보관(`ppg-waveforms/<user_id>/<id>.json`). 원파형을 남기는 이유는 2차 분석 시 재계산 가능성 확보.
+- `/health` — 모델·S3·DB 연결 상태 점검(배포 시 전부 true 확인).
+
+## 측정 창 1분
+
+- 사용자 순응(가만히 손끝을 대고 있기) 기준으로 1분이 현실적 상한.
+- 동시에 시간영역 HRV(RMSSD·SDNN·pNN50)가 유의해지는 최소 시간이기도 하다.
+- 주파수영역(LF·HF)은 1분 창에서 불안정해 쓰지 않는다.
+
+## 성능 (모델 레포 소관)
+
+판정 모델의 성능 수치는 이 레포가 아니라 서버 레포 소관 — LOSO AUC **0.722**(개인 안정기준이 쌓인 개인화 상한) · **0.579**(신규 사용자의 첫 측정, 콜드스타트). 산출·검증 내역은 [carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv) 참조.
 
 ## 폴더 구조
 
