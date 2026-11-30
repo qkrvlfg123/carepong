@@ -13,7 +13,7 @@
 
 ## 개요
 
-CarePong 2차 **손가락 PPG 측정 프론트**. 사용자가 QR로 이 페이지를 열어 폰 카메라에 손가락을 올리면 ~60초 PPG 원파형을 수집해 PPG 서버(`POST /measure`)로 전송하고, 반환된 스트레스 점수·판정(저/관찰/고)을 표시. 모델·판정은 서버([carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv))가 담당하며, 이 레포는 **측정 UI만** 포함.
+CarePong 2차 **손가락 PPG 측정 프론트**. 사용자가 QR로 이 페이지를 열어 폰 카메라에 손가락을 올리면 \~60초 PPG 원파형을 수집해 PPG 서버(`POST /measure`)로 전송하고, 반환된 스트레스 점수·판정(저/관찰/고)을 표시. 모델·판정은 서버([carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv))가 담당하며, 이 레포는 **측정 UI만** 포함.
 
 ```mermaid
 flowchart LR
@@ -61,7 +61,7 @@ python -m http.server 5500      # → http://localhost:5500
 
 ## Overview
 
-The **finger-PPG measurement front-end** for CarePong Stage 2. The user opens this page via QR, places a finger on the phone camera, and ~60 s of raw PPG waveform is captured and sent to the PPG server (`POST /measure`); the returned stress score and verdict (low/observe/high) are shown. The model and scoring live on the server ([carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv)); this repo contains **only the measurement UI**.
+The **finger-PPG measurement front-end** for CarePong Stage 2. The user opens this page via QR, places a finger on the phone camera, and \~60 s of raw PPG waveform is captured and sent to the PPG server (`POST /measure`); the returned stress score and verdict (low/observe/high) are shown. The model and scoring live on the server ([carepong-ppg-hrv](https://github.com/asiae-girls-2026/carepong-ppg-hrv)); this repo contains **only the measurement UI**.
 
 ```mermaid
 flowchart LR
