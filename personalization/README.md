@@ -17,7 +17,7 @@ shrinkage 개인화 배치·실시간 코드 · shrinkage personalization batch 
 
 - **대상.** 1차(키·마우스 과부하) + 2차(손가락 PPG 스트레스) 공통.
 - **구성.** 공용 전처리 + 키보드/HRV 각각의 기준선(배치)·개인화(실시간) + DB 스키마 + cron.
-- **전체 보고서.** [carepong-keyboard-mouse-model/docs/final_report.md](https://github.com/qkrvlfg123/carepong-keyboard-mouse-model/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅲ(§4.1\~4.3) 자동화 파이프라인 — 개인화(shrinkage)** 와 **§9.2 자동화 실측 점검** 에 해당.
+- **전체 보고서.** [carepong-keyboard-mouse-model/docs/final_report.md](../docs/final_report.md) — 이 폴더는 보고서 **PART Ⅲ(§4.1\~4.3) 자동화 파이프라인 — 개인화(shrinkage)** 와 **§9.2 자동화 실측 점검** 에 해당.
 - **판단 기록.** [docs/decision_log.md](docs/decision_log.md) — 설계 선택을 결정 / 이유 / 근거 수치 / 확인한 방법으로 분리해 정리.
 
 ```mermaid
@@ -32,7 +32,7 @@ flowchart LR
 ## 폴더 구조
 
 ```
-carepong-personalization/
+personalization/
 ├─ preprocess/                 # 공용 전처리(재설계 반영)
 │  ├─ dedup_aggregate.py       #  · 분단위 중복제거 + 직전 30분 집계
 │  └─ label_validity.py        #  · 15분 유효창 플래그 + status 4종 순응률
@@ -167,7 +167,7 @@ flowchart LR
 ## Project structure
 
 ```
-carepong-personalization/
+personalization/
 ├─ preprocess/                 # shared preprocessing
 │  ├─ dedup_aggregate.py       #  · per-minute de-dup + last-30-min aggregation
 │  └─ label_validity.py        #  · 15-min valid-window flag + 4-status compliance

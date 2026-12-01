@@ -2,7 +2,7 @@
 
 작성: 박혜윤(DA) · 2026-11-12 · 챗봇(감정분류→LLM) 관련 모델링·프롬프트·문서·그림 최신본 총정리
 
-전체 보고서: [carepong-keyboard-mouse-model/docs/final_report.md](https://github.com/qkrvlfg123/carepong-keyboard-mouse-model/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅶ(§8.1\~8.5)** 에 해당.
+전체 보고서: [carepong-keyboard-mouse-model/docs/final_report.md](../docs/final_report.md) — 이 폴더는 보고서 **PART Ⅶ(§8.1\~8.5)** 에 해당.
 
 ## 폴더 구성
 

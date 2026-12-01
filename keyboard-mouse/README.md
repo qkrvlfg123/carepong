@@ -181,7 +181,7 @@ train과 LOSO의 격차(−0.31)가 곧 표본이 외운 거품. 신호는 미�
 ## 폴더 구조
 
 ```
-carepong-keyboard-mouse-model/
+keyboard-mouse/
 ├── predict.py                        # 추론 (순수 numpy) — predict(features) → {stress_score, level, ...}
 ├── models/
 │   ├── model_v1.json                 # 16피처 모델 (계수·표준화·isotonic·컷 50/63)

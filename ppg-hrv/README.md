@@ -62,7 +62,7 @@ uvicorn server_rds:app --host 0.0.0.0 --port 8002
 # 확인: curl localhost:8002/health  (model_loaded·db true면 정상)
 ```
 
-> 🔑 **자기 인스턴스 ↔ 운영 서버.** 이 레포로 자기 복제본은 띄울 수 있으나, 운영 서버의 비밀(실 DB 비번·AWS 키·인증 토큰)은 레포에 없다 — 전부 `.env`(= `server/.env.example` 복사)와 배포 대시보드에만 존재, git 미포함. DB_* 미설정 시 저장만 생략되고 `/measure` 판정은 동작.
+> 🔑 **자기 인스턴스 ↔ 운영 서버.** 이 폴더로 자기 복제본은 띄울 수 있으나, 운영 서버의 비밀(실 DB 비번·AWS 키·인증 토큰)은 레포에 없다 — 전부 `.env`(= `server/.env.example` 복사)와 배포 대시보드에만 존재, git 미포함. DB_* 미설정 시 저장만 생략되고 `/measure` 판정은 동작.
 
 ## 데이터베이스 (서빙 저장소)
 

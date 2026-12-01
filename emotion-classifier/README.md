@@ -18,7 +18,7 @@
 - **모델.** `beomi/KcELECTRA-base-v2022` 파인튜닝 6감정 분류기.
 - **성능.** 다중클래스 **ROC-AUC ≈ 0.93**(세션 홀드아웃 0.9301 / 5-fold 세션 CV 0.9311 ± 0.0008), 정확도 0.71.
 - **설계 핵심.** "분류는 분류 모델, 생성은 LLM" 2단 구조 — LLM 단독 감정분류의 한계에 근거해 전용 분류기를 앞단에 배치.
-- **전체 보고서.** [carepong-keyboard-mouse-model/docs/final_report.md](https://github.com/qkrvlfg123/carepong-keyboard-mouse-model/blob/main/docs/final_report.md) — 이 레포는 보고서 **PART Ⅶ(§8.1\~8.5) 감정분류 딥러닝 모델(공감챗봇)** 의 모델·검증 파트.
+- **전체 보고서.** [carepong-keyboard-mouse-model/docs/final_report.md](../docs/final_report.md) — 이 폴더는 보고서 **PART Ⅶ(§8.1\~8.5) 감정분류 딥러닝 모델(공감챗봇)** 의 모델·검증 파트.
 - **판단 기록.** [03_문서/공감챗봇_감정분류_판단기록.md](03_문서/공감챗봇_감정분류_판단기록.md) — 모델·데이터·임계값 선택을 결정 / 이유 / 근거 수치 / 확인한 방법으로 분리해 정리.
 
 ```mermaid
@@ -83,7 +83,7 @@ export MODEL_DIR=<감정모델 폴더>          # config · model.safetensors ·
 uvicorn serve:app --host 0.0.0.0 --port 8001   # 01_코드/ 에서
 ```
 
-> 🔒 **모델 가중치는 이 레포에 없음**(용량·공개 보류). `MODEL_DIR` 4파일은 S3 등으로 별도 전달. 코드는 모든 자격증명을 환경변수로 읽으며 하드코딩 키·`.env`·원시데이터는 비커밋.
+> 🔒 **모델 가중치는 이 폴더에 없음**(용량·공개 보류). `MODEL_DIR` 4파일은 S3 등으로 별도 전달. 코드는 모든 자격증명을 환경변수로 읽으며 하드코딩 키·`.env`·원시데이터는 비커밋.
 
 ## 데이터
 
@@ -175,4 +175,4 @@ The two-stage "classify with a classifier, generate with an LLM" structure + emo
 
 ---
 
-*CarePong team project — emotion model, serving & prompt design (DA): Hyeyoon Park (박혜윤). 2-track stress sensing Stage 1 (behavioral): [carepong-keyboard-mouse-model](https://github.com/qkrvlfg123/carepong-keyboard-mouse-model).*
+*CarePong team project — emotion model, serving & prompt design (DA): Hyeyoon Park (박혜윤). 2-track stress sensing Stage 1 (behavioral): [keyboard-mouse/](../keyboard-mouse).*

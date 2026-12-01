@@ -13,9 +13,9 @@
 
 ## 개요
 
-CarePong 2차 **손가락 PPG 측정 프론트**. 사용자가 QR로 이 페이지를 열어 폰 카메라에 손가락을 올리면 \~60초 PPG 원파형을 수집해 PPG 서버(`POST /measure`)로 전송하고, 반환된 스트레스 점수·판정(저/관찰/고)을 표시. 모델·판정은 서버([carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv))가 담당하며, 이 레포는 **측정 UI만** 포함.
+CarePong 2차 **손가락 PPG 측정 프론트**. 사용자가 QR로 이 페이지를 열어 폰 카메라에 손가락을 올리면 \~60초 PPG 원파형을 수집해 PPG 서버(`POST /measure`)로 전송하고, 반환된 스트레스 점수·판정(저/관찰/고)을 표시. 모델·판정은 서버([ppg-hrv/](../ppg-hrv))가 담당하며, 이 폴더는 **측정 UI만** 포함.
 
-전체 보고서: [keyboard-mouse-1st-modeling/docs/final_report.md](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) — 이 레포는 보고서 **§6.3 측정웹(Vercel) + 서버 배포** 에 해당.
+전체 보고서: [keyboard-mouse-1st-modeling/docs/final_report.md](https://github.com/qkrvlfg123/keyboard-mouse-1st-modeling/blob/main/docs/final_report.md) — 이 폴더는 보고서 **§6.3 측정웹(Vercel) + 서버 배포** 에 해당.
 
 ```mermaid
 flowchart LR
@@ -42,11 +42,11 @@ flowchart LR
 
 ## 성능 (모델 레포 소관)
 
-판정 모델의 성능 수치는 이 레포가 아니라 서버 레포 소관 — LOSO AUC **0.722**(개인 안정기준이 쌓인 개인화 상한) · **0.579**(신규 사용자의 첫 측정, 콜드스타트). 산출·검증 내역은 [carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv) 참조.
+판정 모델의 성능 수치는 이 폴더가 아니라 `ppg-hrv/` 소관 — LOSO AUC **0.722**(개인 안정기준이 쌓인 개인화 상한) · **0.579**(신규 사용자의 첫 측정, 콜드스타트). 산출·검증 내역은 [ppg-hrv/](../ppg-hrv) 참조.
 
 ## 판단 기록
 
-측정 프런트에서 내린 선택과 그 이유. `(기록)`은 방법론·검증 보고서(§5\~6)에 있는 값, `(코드: index.html)`은 이 레포 코드에서 직접 읽은 값.
+측정 프런트에서 내린 선택과 그 이유. `(기록)`은 방법론·검증 보고서(§5\~6)에 있는 값, `(코드: index.html)`은 이 폴더 코드에서 직접 읽은 값.
 
 **측정 시간 60초.** 손끝을 가만히 대고 있는 순응 기준으로 1분이 현실적 상한이고, 동시에 시간영역 HRV가 유의해지는 최소 시간대. 창 길이 비교에서 30초 0.641 · 60초 0.657 · 120초 0.679로 짧은 쪽이 낮지만 95% CI가 크게 겹쳐 손실이 뚜렷하지 않다 (기록). 코드는 워밍업 3초 + 측정 60초이고, 접촉·맥박이 확인된 뒤에야 카운트다운이 시작된다 (코드: `index.html` `WARMUP`·`DURATION`).
 
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 신호 품질 기준
 
-측정 중 게이트(이 레포)와 서버 판정 게이트(모델 레포)가 따로 있다.
+측정 중 게이트(이 폴더)와 서버 판정 게이트(모델 레포)가 따로 있다.
 
 측정 중·전송 전 (코드: `index.html`)
 
@@ -76,7 +76,7 @@ flowchart LR
 
 서버 판정 게이트 — 보고서 기준값과 폰 입력용 완화값이 다르므로 둘을 함께 적는다.
 
-| 항목 | 보고서 기준 (기록) | 배포 코드 값 (코드: `carepong-ppg-hrv/model/ppg_pipeline.py`) |
+| 항목 | 보고서 기준 (기록) | 배포 코드 값 (코드: `ppg-hrv/model/ppg_pipeline.py`) |
 |---|---|---|
 | 왜도 SQI | > 0 | > −1.5 |
 | 심박대역 파워 비율 | > 0.5 | > 0.2 (대역 0.7\~3.5Hz) |
@@ -103,9 +103,9 @@ flowchart LR
 
 ## 서버와의 관계
 
-측정 프런트는 이 레포, 원파형을 받아 판정하는 서버는 [carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv)의 `server/server_rds.py`(FastAPI, Render 배포). 역할 경계는 아래와 같다.
+측정 프런트는 이 폴더, 원파형을 받아 판정하는 서버는 [ppg-hrv/](../ppg-hrv)의 `server/server_rds.py`(FastAPI, Render 배포). 역할 경계는 아래와 같다.
 
-| 구분 | 이 레포 (`index.html`) | 서버 레포 (`server/server_rds.py`) |
+| 구분 | 이 폴더 (`index.html`) | 서버 레포 (`server/server_rds.py`) |
 |---|---|---|
 | 하는 일 | 카메라 프레임 → 밝기 시계열 수집, 품질 1차 점검, 전송, 결과 표시 | 원파형 → HRV 산출 → 개인 기준선 적용 → 점수·등급 → RDS·S3 저장 |
 | 전송 내용 | `user_id` · `fps` · `trigger` · 자가보고(`self_ox`·`self_level`) · `attempt` · `waveform` (코드: `index.html`) | — |
@@ -153,9 +153,9 @@ python -m http.server 5500      # → http://localhost:5500
 
 손끝 PPG는 폰 후면 카메라와 플래시를 함께 덮는 조건을 전제하므로, 데스크톱 웹캠으로는 접촉 판정을 통과하기 어렵다. 전체 흐름을 보려면 폰 브라우저로 여는 쪽이 맞다.
 
-서버를 직접 띄워 붙이려면 페이지 내 기본 서버 주소를 자기 주소로 바꿔야 한다 — `server` 쿼리 파라미터는 기본 주소와 일치하는 값만 받도록 돼 있어, 쿼리로는 다른 주소를 넣을 수 없다 (코드: `index.html`). 서버 실행 절차는 [carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv)의 README 참조.
+서버를 직접 띄워 붙이려면 페이지 내 기본 서버 주소를 자기 주소로 바꿔야 한다 — `server` 쿼리 파라미터는 기본 주소와 일치하는 값만 받도록 돼 있어, 쿼리로는 다른 주소를 넣을 수 없다 (코드: `index.html`). 서버 실행 절차는 [ppg-hrv/](../ppg-hrv)의 README 참조.
 
-> 🔒 측정값·`user_id`는 서버로 전송. 서버 측 토큰 서명 인증은 [carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv)의 실서비스 TODO 참조. 이 레포엔 키·비밀값 없음.
+> 🔒 측정값·`user_id`는 서버로 전송. 서버 측 토큰 서명 인증은 [ppg-hrv/](../ppg-hrv)의 실서비스 TODO 참조. 이 폴더엔 키·비밀값 없음.
 
 ## 라이선스
 
@@ -169,7 +169,7 @@ python -m http.server 5500      # → http://localhost:5500
 
 ## Overview
 
-The **finger-PPG measurement front-end** for CarePong Stage 2. The user opens this page via QR, places a finger on the phone camera, and \~60 s of raw PPG waveform is captured and sent to the PPG server (`POST /measure`); the returned stress score and verdict (low/observe/high) are shown. The model and scoring live on the server ([carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv)); this repo contains **only the measurement UI**.
+The **finger-PPG measurement front-end** for CarePong Stage 2. The user opens this page via QR, places a finger on the phone camera, and \~60 s of raw PPG waveform is captured and sent to the PPG server (`POST /measure`); the returned stress score and verdict (low/observe/high) are shown. The model and scoring live on the server ([ppg-hrv/](../ppg-hrv)); this repo contains **only the measurement UI**.
 
 ```mermaid
 flowchart LR
@@ -203,7 +203,7 @@ python -m http.server 5500      # → http://localhost:5500
 ```
 - Real measurement needs **HTTPS + camera permission** (browser policy). To deploy, drop the single `index.html` on Vercel or any static host.
 
-> 🔒 Measurements and `user_id` are sent to the server. For server-side signed-token auth, see the production TODO in [carepong-ppg-hrv](https://github.com/qkrvlfg123/carepong-ppg-hrv). No keys or secrets live in this repo.
+> 🔒 Measurements and `user_id` are sent to the server. For server-side signed-token auth, see the production TODO in [ppg-hrv/](../ppg-hrv). No keys or secrets live in this repo.
 
 ## License
 
