@@ -6,6 +6,14 @@
 
 **전체 보고서: [`docs/final_report.md`](docs/final_report.md)** ([PDF](docs/final_report.pdf), 55쪽 · 그림 51장) — 방법론·검증·자동화 전 과정을 8개 파트로 정리한 문서. 아래 각 폴더가 그 파트의 구현. 앱, 백엔드, 수집 서버는 포함하지 않는다.
 
+## 전체 구성
+
+![케어퐁 전체 아키텍처](docs/figs/아키텍처.png)
+
+수집(데스크톱 앱·측정웹·체크인) → 서버 판정(1차 행동 모델 · 2차 HRV 모델 · 공감챗봇) → 저장과 배치(RDS·S3·야간 개인화)로 이어진다. 각 블록의 구현은 아래 폴더에 있다.
+
+> 그림의 2차 HRV 서버는 AWS 안에 그렸으나, 보고서 작성 시점의 실제 배포처는 Render이고 AWS 흡수는 남은 작업이다(§6.3). `ppg_measure`의 `ok`는 `status`, `저`는 `grade`로 서로 다른 컬럼이다.
+
 트리거 방식이 자가보고 응답에 주는 효과를 교란 보정해 추정한 준실험 분석은 [`trigger_effect/`](trigger_effect/) 에 있다. 통계 용어 없는 설명은 [`trigger_effect/쉬운설명.md`](trigger_effect/쉬운설명.md).
 
 ## 배경
@@ -47,6 +55,13 @@
 - 개인화: 개인 평균 쪽으로 중심을 옮기는 shrinkage, `w = n / (n + k)`.
 - 라벨: 무작위·과부하 트리거 팝업에 15분 안에 응답한 것만 사용.
 - 평가: 한 사람씩 빼고 학습하는 LOSO.
+
+### 2-1. 처리 계층 교차검증 (Athena)
+
+- RDS 원본과 별개로, S3에 적재된 운영 처리 테이블을 Glue 데이터 카탈로그 경유로 직접 조회했다(Trino/Presto).
+- 전체 140,560건 중 사용자·분 고유 조합은 32,682건으로 **76.7%가 중복**이었다. ETL이 중복을 제거하지 않아 처리 계층까지 전파된 것을 확인했다.
+- 품질 플래그 분포(`partial_dynamics` 32.6%, `overlapping_start` 26.8%)와 사용자별 쏠림(상위 3명이 창의 93%를 차지하나 평균 타이핑은 최저)도 같이 봤다.
+- 쿼리는 [keyboard-mouse/analysis/athena/queries.sql](keyboard-mouse/analysis/athena/queries.sql), 조회 화면과 해석은 보고서 §3.1.1.
 
 ### 3. PPG/HRV 모델
 
@@ -141,7 +156,7 @@ carepong/
 ├── docs/
 │   ├── final_report.md        전체 종합 보고서 (그림 51장)
 │   ├── final_report.pdf       같은 내용 PDF 55쪽
-│   ├── figs/                  보고서 그림
+│   ├── figs/                  보고서 그림 51장 + 전체 아키텍처
 │   └── 01~07_*.md             데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서 · 트러블슈팅 · 로컬 재검증
 │
 ├── keyboard-mouse/            PART Ⅰ·Ⅱ·Ⅲ   1차 행동 모델, 실데이터 전수검증,
