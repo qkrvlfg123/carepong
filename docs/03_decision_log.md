@@ -66,7 +66,7 @@
 
 ## 수집 데이터 검증 (키보드·마우스)
 
-대상은 서비스 테스터 31명, 유효 라벨 약 157건. 코드는 `keyboard_model/field_validation/`에 있고 데이터는 공개하지 않는다.
+대상은 서비스 테스터 31명, 유효 라벨 약 157건. 코드는 `quickstart/keyboard_model/field_validation/`에 있고 데이터는 공개하지 않는다.
 
 ### F1. 분 단위 중복 제거
 

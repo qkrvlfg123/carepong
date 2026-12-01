@@ -74,7 +74,7 @@
 
 ## 3. 서비스 수집 데이터
 
-데이터 자체는 공개하지 않는다. 점검 규칙은 `keyboard_model/preprocess.py`, 분석 코드는 `keyboard_model/field_validation/`에 있다. 수치는 전부 (기록).
+데이터 자체는 공개하지 않는다. 점검 규칙은 `quickstart/keyboard_model/preprocess.py`, 분석 코드는 `quickstart/keyboard_model/field_validation/`에 있다. 수치는 전부 (기록).
 
 ### 데이터 흐름
 

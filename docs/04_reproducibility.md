@@ -4,14 +4,14 @@
 
 ```bash
 pip install -r requirements.txt
-python tests/check_reproducible.py
+python quickstart/tests/check_reproducible.py
 ```
 
 확인 항목 4개.
 
 1. 키보드·마우스 추론 결과가 `validation_samples.json`의 기대값과 같다
 2. `predict.py`에 내장한 계수와 `model_v1.json`이 같은 값
-3. 합성 입력 실행 결과가 `tests/expected_demo_output.json`과 같다
+3. 합성 입력 실행 결과가 `quickstart/tests/expected_demo_output.json`과 같다
 4. 같은 프로세스에서 두 번 실행한 결과가 서로 같다
 
 - 숫자는 허용 오차 1e-6 안에서 비교한다.
@@ -24,8 +24,8 @@ python tests/check_reproducible.py
 ### 키보드·마우스 (SWELL-KW)
 
 ```bash
-python keyboard_model/train/train_v1_model.py "<경로>/Behavioral-features - per minute.xlsx" model_v1_new.json
-python keyboard_model/eval/methodology_validation.py "<경로>/Behavioral-features - per minute.xlsx"
+python quickstart/keyboard_model/train/train_v1_model.py "<경로>/Behavioral-features - per minute.xlsx" model_v1_new.json
+python quickstart/keyboard_model/eval/methodology_validation.py "<경로>/Behavioral-features - per minute.xlsx"
 ```
 
 - `train_v1_model.py`: 사람 단위 교차검증 AUC를 출력하고 계수 JSON을 저장한다. 저장소의 `model_v1.json`과 같은 키를 쓴다.
@@ -60,7 +60,7 @@ python ../ppg_hrv/eval/paired_diff.py 60
 
 - `train_v1_model.py`는 학습 노트북을 스크립트로 옮긴 것. 저장소를 정리하면서 다시 돌려 보지 못했으므로, 출력 JSON이 `model_v1.json`과 소수점까지 같은지는 확인하지 못했다.
 - 활동 하한선 비교, 모델 8종 비교, 개인 편차 결합(0.693), 자가보고 라벨 대조(0.482)는 보고서에 기록한 값이며 계산 코드가 이 저장소에 없다.
-- 서비스 수집 데이터 분석(`keyboard_model/field_validation/`)은 코드만 있다. 데이터를 공개하지 않으므로 외부에서 다시 계산할 수 없다.
+- 서비스 수집 데이터 분석(`quickstart/keyboard_model/field_validation/`)은 코드만 있다. 데이터를 공개하지 않으므로 외부에서 다시 계산할 수 없다.
   - `verify_staged_auc.py`: 30분 집계와 개인화 단계의 AUC.
   - `02_group_comparison_rhythm.py`: 리듬 파생변수 순열검정(300회, seed 0).
   - 그림을 그리는 스크립트는 Noto Sans CJK 글꼴 경로가 리눅스 기준으로 적혀 있다.

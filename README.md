@@ -38,7 +38,7 @@
 - 모델: 로지스틱 회귀, Isotonic 확률 보정.
 - 출력: 스트레스 지수 0\~100. 50 이상 관찰, 63 이상 개입.
 - 평가: 참가자를 통째로 나누는 5겹 교차검증. 결측 대체와 표준화는 폴드 안에서 계산.
-- 추론 함수는 계수를 내장해 표준 라이브러리만으로 동작한다(`keyboard_model/predict.py`).
+- 추론 함수는 계수를 내장해 표준 라이브러리만으로 동작한다(`quickstart/keyboard_model/predict.py`).
 
 ### 2. 수집 데이터로 다시 검증
 
@@ -135,44 +135,42 @@
 
 ```
 carepong/
-├── README.md                     이 문서
+├── README.md                  이 문서
 ├── docs/
-│   ├── final_report.md           전체 종합 보고서 (그림 51장)
-│   ├── final_report.pdf          같은 내용 PDF 55쪽
-│   ├── figs/                     보고서 그림
-│   └── 01~05_*.md                데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서
+│   ├── final_report.md        전체 종합 보고서 (그림 51장)
+│   ├── final_report.pdf       같은 내용 PDF 55쪽
+│   ├── figs/                  보고서 그림
+│   └── 01~05_*.md             데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서
 │
-├── keyboard-mouse/               PART Ⅰ·Ⅱ·Ⅲ  1차 행동 모델, 실데이터 전수검증,
-│                                 분석 스크립트와 Athena 교차검증 쿼리
-├── personalization/              PART Ⅲ        개인화(shrinkage) 배치·서빙 자동화
-├── ppg-hrv/                      PART Ⅳ·Ⅴ    HRV 모델, 신호처리 파이프라인, 판정 서버
-├── ppg-web/                      PART Ⅴ        손끝 PPG 측정 프런트
-├── emotion-classifier/           PART Ⅶ        감정분류 모델 (KcELECTRA)
-├── empathy-chatbot/              PART Ⅶ        공감 대화 프롬프트·라우팅·서빙
+├── keyboard-mouse/            PART Ⅰ·Ⅱ·Ⅲ   1차 행동 모델, 실데이터 전수검증,
+│                              분석 스크립트와 Athena 교차검증 쿼리
+├── personalization/           PART Ⅲ         개인화(shrinkage) 배치·서빙 자동화
+├── ppg-hrv/                   PART Ⅳ·Ⅴ     HRV 모델, 신호처리 파이프라인, 판정 서버
+├── ppg-web/                   PART Ⅴ         손끝 PPG 측정 프런트
+├── emotion-classifier/        PART Ⅶ         감정분류 모델 (KcELECTRA)
+├── empathy-chatbot/           PART Ⅶ         공감 대화 프롬프트·라우팅·서빙
+├── trigger_effect/            트리거 유형 효과 준실험 분석 (성향점수 IPTW·층화)
 │
-├── keyboard_model/               바로 돌려 보는 최소 묶음 (1차 추론)
-├── ppg_hrv/                      바로 돌려 보는 최소 묶음 (2차 신호처리·판정)
-├── demo/run_demo.py              합성 입력으로 두 모델 실행
-├── tests/check_reproducible.py   재실행 결과 일치 확인
-│
-└── trigger_effect/               트리거 유형 효과 준실험 분석 (성향점수 IPTW·층화)
+└── quickstart/                받아서 바로 실행하는 최소 묶음
+    ├── keyboard_model/        1차 추론 (계수 내장, 표준 라이브러리만)
+    ├── ppg_hrv/               2차 신호처리·판정
+    ├── demo/run_demo.py       합성 입력으로 두 모델 실행
+    └── tests/                 재실행 결과 일치 확인
 ```
 
-`keyboard_model/`·`ppg_hrv/`와 `keyboard-mouse/`·`ppg-hrv/`는 역할이 다르다. 앞의 둘은 **받아서 바로 돌려 보는 최소 묶음**(추론 함수·모델 파일·예시 입력)이고, 뒤의 둘은 **원본 저장소 전체**(학습·평가·실험·문서·개발 기록)다. 각 폴더는 원래 따로 있던 저장소를 커밋 기록까지 그대로 합친 것.
-
-각 폴더의 README에 그 파트의 판단 기록이 있다. 수치의 출처는 모두 위 종합 보고서.
+각 파트 폴더는 원래 따로 있던 저장소를 커밋 기록까지 그대로 합친 것이고, 폴더마다 README에 그 파트의 판단 기록이 있다. `quickstart/`는 데이터·학습 없이 모델이 도는지만 바로 확인하는 용도. 수치의 출처는 모두 위 종합 보고서.
 
 ## 실행
 
 ```bash
 pip install -r requirements.txt
 
-python demo/run_demo.py               # 합성 입력으로 두 모델 실행
-python tests/check_reproducible.py    # 재실행 결과가 기대값과 같은지 확인
+python quickstart/demo/run_demo.py               # 합성 입력으로 두 모델 실행
+python quickstart/tests/check_reproducible.py    # 재실행 결과가 기대값과 같은지 확인
 ```
 
 - 학습과 평가를 다시 돌리려면 SWELL-KW와 MAUS를 각 배포처에서 받아야 한다. 순서는 [docs/04_reproducibility.md](docs/04_reproducibility.md)에 있다.
-- `keyboard_model/field_validation/`은 수집 데이터가 있어야 실행된다. 데이터를 공개하지 않으므로 코드만 뒀다.
+- `quickstart/keyboard_model/field_validation/`은 수집 데이터가 있어야 실행된다. 데이터를 공개하지 않으므로 코드만 뒀다.
 
 ## 라이선스
 
