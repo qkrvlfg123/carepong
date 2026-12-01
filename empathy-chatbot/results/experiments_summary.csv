@@ -1,0 +1,5 @@
+﻿run,time,model,label_mode,class_weight,seed,epochs,n_test,accuracy,f1_macro,auc_macro_ovr
+emotion6_KcELECTRA-base-v2022_s42,1011_1451,beomi/KcELECTRA-base-v2022,emotion6,False,42,3,22090,0.7089,0.6963,0.9301
+emotion6_KcELECTRA-base-v2022_merged_s42,1011_1527,beomi/KcELECTRA-base-v2022,emotion6,False,42,3,34870,0.5892,0.5894,0.8777
+emotion6_bert-base_merged_s42,1011_1612,klue/bert-base,emotion6,False,42,3,34870,0.5866,0.5879,0.8755
+emotion6_KcELECTRA-base-v2022_s123,1011_1713,beomi/KcELECTRA-base-v2022,emotion6,False,123,3,22120,0.7123,0.6997,0.932
