@@ -114,6 +114,7 @@
 - 분석 중에 찾은 문제와 조치는 [docs/06_troubleshooting.md](docs/06_troubleshooting.md)에 증상·원인·확인 방법·조치·남은 것 순서로 있다.
 - 그림 51장이 들어간 원본 보고서는 [docs/final_report.md](docs/final_report.md)([PDF](docs/final_report.pdf)). 사용자 계정을 가명으로 바꾸고 접속 정보를 가린 공개용 판본.
 - 통계 검정, 효과크기, 운영점 성능, 추가 실험까지 포함한 전체 수치는 [docs/05_report.md](docs/05_report.md)에 있다.
+- 운영 인프라를 내린 뒤 보관 CSV만으로 수치를 다시 계산한 기록은 [docs/07_recheck.md](docs/07_recheck.md)에 있다. 중복 구조·개인화 달성도·유의성을 다시 확인하고 값 하나를 고쳤다.
 
 ## 한계
 
@@ -141,7 +142,7 @@ carepong/
 │   ├── final_report.md        전체 종합 보고서 (그림 51장)
 │   ├── final_report.pdf       같은 내용 PDF 55쪽
 │   ├── figs/                  보고서 그림
-│   └── 01~06_*.md             데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서 · 트러블슈팅
+│   └── 01~07_*.md             데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서 · 트러블슈팅 · 로컬 재검증
 │
 ├── keyboard-mouse/            PART Ⅰ·Ⅱ·Ⅲ   1차 행동 모델, 실데이터 전수검증,
 │                              분석 스크립트와 Athena 교차검증 쿼리
