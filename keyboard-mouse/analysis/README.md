@@ -15,6 +15,7 @@
 | `03_association_structure.py` | 상관 히트맵·상호정보량(MI)·PCA 구조 | §2.4 비선형 연관·다중공선성·구조 분석 |
 | `verify_staged_auc.py` | 단계별 AUC **독립 검증**(30분 0.548≈0.55 · 개인화 0.612≈0.62 재현) | §3.3 단계별 성능 재현 |
 | `recheck_local.py` | DB 없이 보관 CSV만으로 **재검증** — 중복 구조·중복분 동일성·라벨 단계·개인화 달성도·유의성 | [docs/07_recheck.md](../../docs/07_recheck.md) |
+| `make_fig13.py` | 그림 13(중복 버그 탐지) 생성 — 좌우 패널 출처를 원본 추출본으로 통일 | [docs/07_recheck.md](../../docs/07_recheck.md) 7.2 |
 | `athena/` | Athena 데이터 품질 교차검증(중복·품질플래그·사용자별) | §3.1.1 Athena 검증 |
 
 > `verify_staged_auc.py`는 보고서 fig5/§3.3 수치를 스냅샷(6기·30분 기준)에서 직접 재현해 확인하는 **검증 코드**다.
