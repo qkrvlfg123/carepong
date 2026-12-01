@@ -27,7 +27,7 @@
 
 - 과부하가 1순위이고, 과부하가 없을 때만 고정 시간이 보충으로 뜬다.
 
-**📎 근거** 직장 맥락 경험표집(EMA)은 하루 3\~5회가 표준이며, 측정 1회가 늘 때마다 순응률이 약 1%p 하락한다. 5회 전후가 순응률과 커버리지의 균형점이다. [<u>Ji et al., Compliance in mobile EMA (JMIR 2024)</u>](https://www.jmir.org/2024/1/e50992) · [<u>직장 스트레스→부하 연관 (PMC10141747)</u>](https://pmc.ncbi.nlm.nih.gov/articles/PMC10141747/)
+**📎 근거** 직장 맥락 경험표집(EMA)은 하루 3\~5회가 표준이며, 측정 1회가 늘 때마다 순응률이 약 1%p 하락한다. 5회 전후가 순응률과 커버리지의 균형점. [<u>Ji et al., Compliance in mobile EMA (JMIR 2024)</u>](https://www.jmir.org/2024/1/e50992) · [<u>직장 스트레스→부하 연관 (PMC10141747)</u>](https://pmc.ncbi.nlm.nih.gov/articles/PMC10141747/)
 
 **1.2 팝업 간격 — 1시간 텀 (회색지대)**
 
@@ -57,13 +57,13 @@
 
 과부하가 그 시간대에 없을 때만 고정 시간에 보충 팝업을 띄운다. 각 시간은 약 1\~1.5시간 간격으로 배치해 1시간 텀과 충돌하지 않고 하루를 고르게 커버한다.
 
-**📎 근거** 고정 간격(interval-contingent) 샘플링은 순응률이 가장 높은 방식이며, 1시간 이상 간격 분산 배치가 표준이다. [<u>NCT06206941 (1h 간격)</u>](https://clinicaltrials.gov/study/NCT06206941) · [<u>Rise & Recharge (60분 간격)</u>](https://pubmed.ncbi.nlm.nih.gov/33015916/)
+**📎 근거** 고정 간격(interval-contingent) 샘플링은 순응률이 가장 높은 방식이며, 1시간 이상 간격 분산 배치가 표준. [<u>NCT06206941 (1h 간격)</u>](https://clinicaltrials.gov/study/NCT06206941) · [<u>Rise & Recharge (60분 간격)</u>](https://pubmed.ncbi.nlm.nih.gov/33015916/)
 
 **1.6 자가보고 라벨 — YES/NO + 1\~5점**
 
-과부하 확인(YES/NO)과 강도(1 여유 \~ 5 매우, 3점 포함)를 함께 받는다. 강도 1\~5는 YES일 때 받으며 2차 유용성 확인용이다. 중립값(3)을 포함하는 홀수 척도로 강제 선택 왜곡을 피한다. 체크인은 YES·NO 어느 쪽이든 직후 HRV(손끝 PPG) 측정으로 수렴시킨다 — 시스템(행동)이 과부하로 보는데 본인이 NO라면 두 채널이 불일치하므로, NO를 그냥 끝내면 삼각검증의 판별 가치가 사라진다.
+과부하 확인(YES/NO)과 강도(1 여유 \~ 5 매우, 3점 포함)를 함께 받는다. 강도 1\~5는 YES일 때 받으며 2차 유용성 확인용. 중립값(3)을 포함하는 홀수 척도로 강제 선택 왜곡을 피한다. 체크인은 YES·NO 어느 쪽이든 직후 HRV(손끝 PPG) 측정으로 수렴시킨다 — 시스템(행동)이 과부하로 보는데 본인이 NO라면 두 채널이 불일치하므로, NO를 그냥 끝내면 삼각검증의 판별 가치가 사라진다.
 
-**📎 근거** 단일 문항 자가보고는 검증된 스트레스 측정법이다. [<u>Elo et al., Single-item stress measure (2003)</u>](https://www.researchgate.net/publication/8927590_Validity_of_a_Single-Item_Measure_of_Stress_Symptoms). 척도 설계의 타당성은 [<u>Cohen et al., Perceived Stress Scale (1983)</u>](https://www.jstor.org/stable/2136404) 전통을 따른다.
+**📎 근거** 단일 문항 자가보고는 검증된 스트레스 측정법. [<u>Elo et al., Single-item stress measure (2003)</u>](https://www.researchgate.net/publication/8927590_Validity_of_a_Single-Item_Measure_of_Stress_Symptoms). 척도 설계의 타당성은 [<u>Cohen et al., Perceived Stress Scale (1983)</u>](https://www.jstor.org/stable/2136404) 전통을 따른다.
 
 **1.7 팝업 유지·응답 기록 — status**
 
