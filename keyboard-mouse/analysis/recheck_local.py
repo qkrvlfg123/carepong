@@ -10,7 +10,7 @@ recheck_local.py — 보고서 수치 로컬 재검증 (DB 접속 없음)
   ② 중복분 동일성  복사본끼리 값이 같은지 (= 최대값 선택 규칙의 안전성)
   ③ 라벨 단계      필터 단계별 건수·사용자 수·예 비율
   ④ 개인화 달성도  w = n/(n+300) 의 실제 분포
-  ⑤ 유의성         부트스트랩(라벨/사람 단위) · 순열검정(전체/사람 내)
+  ⑤ 유의성         부트스트랩(라벨/사람 단위) · 순열검정(전체/사람 내) · 트리거 누수
 
 [데이터] 비공개. 레포에 포함하지 않는다. 경로를 인자로 준다.
   --windows-raw   원본 1분 창 CSV (중복 포함)
@@ -173,7 +173,7 @@ def build_eval(snap_path, sr_path):
 
     gmean, gstd = act[FEATS].mean(), act[FEATS].std().replace(0, 1)
     umean, ucnt = act.groupby("user_id")[FEATS].mean(), act.groupby("user_id").size()
-    X, y, g = [], [], []
+    X, y, g, trig = [], [], [], []
     for _, r in sr.iterrows():
         sub = act[(act.user_id == r.user_id) & (act.ts <= r.prompt_time) &
                   (act.ts >= r.prompt_time - pd.Timedelta(minutes=30))][FEATS]
@@ -181,8 +181,10 @@ def build_eval(snap_path, sr_path):
             continue
         n = int(ucnt.get(r.user_id, 0)); sh = n / (n + K)
         mu = sh * (umean.loc[r.user_id] if r.user_id in umean.index else gmean) + (1 - sh) * gmean
-        X.append(((sub.mean() - mu) / gstd).values); y.append(int(r.y)); g.append(r.user_id)
-    return np.nan_to_num(np.asarray(X, float)), np.array(y), np.array(g)
+        X.append(((sub.mean() - mu) / gstd).values); y.append(int(r.y))
+        g.append(r.user_id); trig.append(r.trigger)
+    return (np.nan_to_num(np.asarray(X, float)), np.array(y),
+            np.array(g), np.array(trig))
 
 
 def loso_oof(X, y, g):
@@ -201,7 +203,7 @@ def check_significance(snap_path, sr_path):
     print("⑤ 유의성 — 부트스트랩 2종 · 순열검정 2종")
     print("=" * 68)
     rng = np.random.default_rng(SEED)
-    X, y, g = build_eval(snap_path, sr_path)
+    X, y, g, trig = build_eval(snap_path, sr_path)
     users = np.unique(g)
     print(f"  평가셋 {len(y)}라벨 · {len(users)}명 · 예 {y.mean():.3f}"
           f" · 1인당 {len(y)/len(users):.2f}건")
@@ -243,6 +245,28 @@ def check_significance(snap_path, sr_path):
         p = (np.sum(null >= auc) + 1) / (len(null) + 1)
         print(f"    순열 {nm:10s} 귀무 평균 {null.mean():.3f} · SD {null.std():.4f}"
               f" · p = {p:.3f}   ({time.time()-t0:.0f}s)")
+
+    # ── 트리거 누수: 커플링 없는 random 라벨만으로 재평가
+    def boot_ci(yy, pp, gg):
+        us = np.unique(gg); by = {u: np.where(gg == u)[0] for u in us}
+        a = []
+        for _ in range(B_BOOT):
+            s_ = np.concatenate([by[u] for u in rng.choice(us, len(us), replace=True)])
+            if len(np.unique(yy[s_])) > 1:
+                a.append(roc_auc_score(yy[s_], pp[s_]))
+        return np.percentile(a, [2.5, 97.5])
+
+    print("\n  트리거 누수 — 커플링 없는 random 라벨만으로 재평가")
+    for t in ("random", "spike"):
+        m = trig == t
+        if m.sum() < 10:
+            continue
+        lo, hi = boot_ci(y[m], oof[m], g[m])
+        o2 = loso_oof(X[m], y[m], g[m])
+        lo2, hi2 = boot_ci(y[m], o2, g[m])
+        print(f"    {t:7s} 전체학습→부분평가 {roc_auc_score(y[m], oof[m]):.3f}"
+              f" [{lo:.3f}, {hi:.3f}]  ·  해당 트리거만 학습 {roc_auc_score(y[m], o2):.3f}"
+              f" [{lo2:.3f}, {hi2:.3f}]  (n={int(m.sum())})")
 
 
 def main():
