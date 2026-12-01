@@ -1,6 +1,6 @@
 # 모델 핵심 설명 (공통 모델 · 개인화)
 
-전체 보고서: [`docs/final_report.md`](../docs/final_report.md)
+전체 보고서: [`docs/final_report.md`](../../docs/final_report.md)
 
 > 이 문서는 레포 docx의 해당 장을 발췌한 뒤, 수치·결론을 최종 보고서 기준으로 정정한 것.
 > ① `reports/종합보고서.docx` 2장(산식·가중치·계산 검증) ② `reports/기술보고서.docx` 9장(판정 기준)·10장(개인화).

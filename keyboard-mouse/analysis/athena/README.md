@@ -14,4 +14,4 @@ S3에 적재된 운영 처리 테이블(`window_features`, Glue Data Catalog 등
 
 > 실제 Athena 콘솔 조회 화면은 전체 보고서 §3.1.1 의 그림(`docs/figs/그림_0.png`, `그림_a.png`, `그림_b.png`, `그림_c.png`, `그림_d.png`)으로 들어 있다.
 >
-> 전체 보고서: [`docs/final_report.md`](../../docs/final_report.md)
+> 전체 보고서: [`docs/final_report.md`](../../../docs/final_report.md)

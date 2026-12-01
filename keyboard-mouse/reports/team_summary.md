@@ -1,6 +1,6 @@
 # 팀 공유 요약
 
-전체 보고서: [`docs/final_report.md`](../docs/final_report.md)
+전체 보고서: [`docs/final_report.md`](../../docs/final_report.md)
 
 ## 모델 (1차)
 - 키·마우스 16피처 → 업무 과부하 지수(0\~100). 측정 대상은 과부하(컨디션), 스트레스는 2차 HRV 소관(점수 필드명 stress_score는 유지)

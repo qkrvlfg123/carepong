@@ -1,6 +1,6 @@
 # 케어퐁 업무 컨디션 감지 — 최종 기술보고서
 
-전체 보고서: [`docs/final_report.md`](../docs/final_report.md)
+전체 보고서: [`docs/final_report.md`](../../docs/final_report.md)
 
 **데이터 SWELL-KW(지식노동자 25명, 분당 키·마우스) · 자체 수집 실데이터(31명 · \~157라벨) · MAUS(22명, 손가락 PPG) 모델 로지스틱 회귀 — 공통(키·마우스 16개) + shrinkage 개인화(z변환) 핵심 성능 SWELL 사람단위 AUC 0.63 · 자체데이터 개인화 0.619(단계별 0.48 → 0.55 → 0.62) · 2차 HRV LOSO 0.722(콜드스타트 0.579)**
 

@@ -1,6 +1,6 @@
 # 케어퐁 컨디션 감지 — 데이터 검증 및 모델링 종합 보고서
 
-전체 보고서: [`docs/final_report.md`](../docs/final_report.md)
+전체 보고서: [`docs/final_report.md`](../../docs/final_report.md)
 
 **데이터** SWELL-KW (지식노동자 25명, 분당 컴퓨터 행동) · 자체 수집 실데이터(31명 · \~157라벨) · **모델** 로지스틱 회귀 (키·마우스 16개) + shrinkage 개인화
 

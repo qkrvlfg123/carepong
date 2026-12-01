@@ -2,7 +2,9 @@
 
 키보드·마우스 사용 패턴과 손가락 PPG로 업무 중 스트레스 상태를 감지하는 모델 코드.
 
-데스크톱 펫 서비스 케어퐁의 데이터 분석 파트를 정리한 저장소. 앱, 백엔드, 수집 서버는 포함하지 않는다.
+데스크톱 펫 서비스 케어퐁의 데이터 분석 파트를 정리한 저장소.
+
+**전체 보고서: [`docs/final_report.md`](docs/final_report.md)** ([PDF](docs/final_report.pdf), 55쪽 · 그림 51장) — 방법론·검증·자동화 전 과정을 8개 파트로 정리한 문서. 아래 각 폴더가 그 파트의 구현. 앱, 백엔드, 수집 서버는 포함하지 않는다.
 
 트리거 방식이 자가보고 응답에 주는 효과를 교란 보정해 추정한 준실험 분석은 [`trigger_effect/`](trigger_effect/) 에 있다. 통계 용어 없는 설명은 [`trigger_effect/쉬운설명.md`](trigger_effect/쉬운설명.md).
 
@@ -129,29 +131,36 @@
 
 ## 폴더 구조
 
+최상위에 종합 보고서가 있고, 그 아래에 파트별 구현이 폴더로 들어 있다.
+
 ```
-keyboard_model/
-  predict.py                  추론 함수 (계수 내장, 표준 라이브러리만 사용)
-  model_v1.json               계수, 표준화 값, 보정 값
-  validation_samples.json     추론 검산용 예시 입력과 기대값
-  preprocess.py               분 단위 중복 제거, 30분 집계, 자가보고 유효성
-  personalize.py              shrinkage 개인화
-  train/train_v1_model.py     SWELL-KW 학습, 계수 JSON 저장
-  eval/methodology_validation.py   보정, Nested CV, DeLong 검정
-  field_validation/           수집 데이터 분석 (EDA, 집단 비교, 순열검정, 단계별 AUC)
-ppg_hrv/
-  ppg_pipeline.py             PPG 파형 -> HRV
-  stress_judge.py             HRV -> 점수와 판정, 개인 기준선 블렌드
-  ppg_stress_base_maus_60s.pkl     모델 번들 (계수, 집단 통계, 컷)
-  train/                      MAUS 재처리, 모델 번들 생성
-  eval/                       LOSO, 창 길이와 피처 비교, 부트스트랩, 판정 경계
-demo/run_demo.py              합성 입력으로 두 모델 실행
-trigger_effect/               트리거 유형 효과 준실험 분석(성향점수 IPTW·층화)
-tests/check_reproducible.py   재실행 결과 일치 확인
-docs/                         데이터와 변수, 데이터 점검, 판단 기록, 재실행, 분석 보고서
-  final_report.md             원본 종합 보고서 (그림 51장, 공개용 판본)
-  figs/                       보고서 그림
+carepong/
+├── README.md                     이 문서
+├── docs/
+│   ├── final_report.md           전체 종합 보고서 (그림 51장)
+│   ├── final_report.pdf          같은 내용 PDF 55쪽
+│   ├── figs/                     보고서 그림
+│   └── 01~05_*.md                데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서
+│
+├── keyboard-mouse/               PART Ⅰ·Ⅱ·Ⅲ  1차 행동 모델, 실데이터 전수검증,
+│                                 분석 스크립트와 Athena 교차검증 쿼리
+├── personalization/              PART Ⅲ        개인화(shrinkage) 배치·서빙 자동화
+├── ppg-hrv/                      PART Ⅳ·Ⅴ    HRV 모델, 신호처리 파이프라인, 판정 서버
+├── ppg-web/                      PART Ⅴ        손끝 PPG 측정 프런트
+├── emotion-classifier/           PART Ⅶ        감정분류 모델 (KcELECTRA)
+├── empathy-chatbot/              PART Ⅶ        공감 대화 프롬프트·라우팅·서빙
+│
+├── keyboard_model/               바로 돌려 보는 최소 묶음 (1차 추론)
+├── ppg_hrv/                      바로 돌려 보는 최소 묶음 (2차 신호처리·판정)
+├── demo/run_demo.py              합성 입력으로 두 모델 실행
+├── tests/check_reproducible.py   재실행 결과 일치 확인
+│
+└── trigger_effect/               트리거 유형 효과 준실험 분석 (성향점수 IPTW·층화)
 ```
+
+`keyboard_model/`·`ppg_hrv/`와 `keyboard-mouse/`·`ppg-hrv/`는 역할이 다르다. 앞의 둘은 **받아서 바로 돌려 보는 최소 묶음**(추론 함수·모델 파일·예시 입력)이고, 뒤의 둘은 **원본 저장소 전체**(학습·평가·실험·문서·개발 기록)다. 각 폴더는 원래 따로 있던 저장소를 커밋 기록까지 그대로 합친 것.
+
+각 폴더의 README에 그 파트의 판단 기록이 있다. 수치의 출처는 모두 위 종합 보고서.
 
 ## 실행
 

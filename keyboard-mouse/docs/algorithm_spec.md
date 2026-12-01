@@ -1,6 +1,6 @@
 **케어퐁 — 1차 알람·체크인 알고리즘 확정안 (근거 포함)**
 
-전체 보고서: [`final_report.md`](final_report.md)
+전체 보고서: [`final_report.md`](../../docs/final_report.md)
 
 수집·과부하 판정·슬롯·텀·라벨 설계와 논문 근거 · 1차(10/7) 기준
 
