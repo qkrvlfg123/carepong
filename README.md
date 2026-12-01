@@ -111,6 +111,7 @@
 - 대표 신뢰구간은 창 단위 0.686\~0.760이고, 사람 단위로 다시 뽑은 0.645\~0.797은 더 넓다. 두 구간을 구분해 적었다.
 - 위 수치는 분석 당시 기록한 값. 어떤 값이 이 저장소 코드로 다시 계산되는지는 [docs/04_reproducibility.md](docs/04_reproducibility.md)에 구분해 뒀다.
 - 선택마다의 근거는 [docs/03_decision_log.md](docs/03_decision_log.md)에 있다.
+- 분석 중에 찾은 문제와 조치는 [docs/06_troubleshooting.md](docs/06_troubleshooting.md)에 증상·원인·확인 방법·조치·남은 것 순서로 있다.
 - 그림 51장이 들어간 원본 보고서는 [docs/final_report.md](docs/final_report.md)([PDF](docs/final_report.pdf)). 사용자 계정을 가명으로 바꾸고 접속 정보를 가린 공개용 판본.
 - 통계 검정, 효과크기, 운영점 성능, 추가 실험까지 포함한 전체 수치는 [docs/05_report.md](docs/05_report.md)에 있다.
 
@@ -140,7 +141,7 @@ carepong/
 │   ├── final_report.md        전체 종합 보고서 (그림 51장)
 │   ├── final_report.pdf       같은 내용 PDF 55쪽
 │   ├── figs/                  보고서 그림
-│   └── 01~05_*.md             데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서
+│   └── 01~06_*.md             데이터와 변수 · 데이터 점검 · 판단 기록 · 재실행 · 분석 보고서 · 트러블슈팅
 │
 ├── keyboard-mouse/            PART Ⅰ·Ⅱ·Ⅲ   1차 행동 모델, 실데이터 전수검증,
 │                              분석 스크립트와 Athena 교차검증 쿼리
