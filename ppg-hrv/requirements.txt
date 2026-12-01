@@ -1,0 +1,18 @@
+# 서빙 모델(ppg_stress_base_maus_60s.pkl)이 scikit-learn 1.8.0으로 저장됨 → 버전 고정
+# 서버(server.py)와 같은 버전 + 분석·재학습 스크립트용 pandas
+flask==3.1.3
+flask-cors==6.0.5
+numpy==2.5.4
+scipy==1.18.1
+scikit-learn==1.8.0
+joblib==1.6.0
+pandas==3.1.0
+gspread==6.2.1
+google-auth==2.62.0
+gunicorn==26.2.0
+# server_rds.py (AWS: FastAPI + RDS PostgreSQL + S3) — EC2 서빙만이면 server/requirements-serve.txt
+fastapi==0.162.0
+uvicorn==0.54.0
+psycopg2-binary==2.9.13
+boto3==1.43.118
+python-dotenv==1.2.4

@@ -1,0 +1,23 @@
+# Render 배포 설정 — PPG(HRV) 서버. Render에서 New → Blueprint로 이 레포 연결하면 자동 적용.
+# 모델 파일(ppg_pipeline/stress_judge/pkl)이 model/에 따로 있어서, 빌드에서 server/로 복사 후 실행.
+services:
+  - type: web
+    name: carepong-ppg
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: >-
+      pip install -r server/requirements-serve.txt &&
+      cp model/ppg_pipeline.py model/stress_judge.py model/ppg_stress_base_maus_60s.pkl server/
+    startCommand: cd server && uvicorn server_rds:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # 측정웹 주소(CORS). 실제 값은 대시보드에서 넣는다 — yaml에 하드코딩하지 말 것
+      - key: ALLOWED_ORIGIN
+        sync: false
+      # ↓ RDS·S3 저장(2단계)용 — Render 대시보드에서 값 추가 (비밀값은 yaml에 넣지 말 것)
+      # DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD
+      # PPG_S3_BUCKET = 원파형 버킷 이름
+      # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_DEFAULT_REGION

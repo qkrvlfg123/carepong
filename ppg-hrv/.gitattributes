@@ -1,0 +1,2 @@
+# deploy.sh는 EC2(bash)에서 돌므로 Windows에서 받아도 LF 유지
+*.sh text eol=lf
