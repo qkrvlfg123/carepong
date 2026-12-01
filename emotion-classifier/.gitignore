@@ -1,0 +1,48 @@
+# ── 원시데이터 (AI허브 등 재배포 제한) ────────────────
+data/
+datasets/
+raw/
+*.csv
+*.tsv
+*.jsonl
+*.parquet
+
+# ── 모델 가중치 / 체크포인트 ──────────────────────────
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.gguf
+checkpoints/
+emotion_model/
+emotion_model*/
+
+# ── 아카이브 (대용량 모델 zip 등) ────────────────────
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# ── 시크릿 / 자격증명 (AWS·Bedrock·OpenAI 키 등) ──────
+.env
+.env.*
+*.pem
+*.key
+*.secret
+secrets/
+credentials
+.aws/
+
+# ── 파이썬 / OS / 에디터 ──────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
