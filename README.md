@@ -1,5 +1,7 @@
 # 케어퐁 (CarePong) 스트레스 감지 모델
 
+[![report](https://img.shields.io/badge/report-PDF-green)](docs/final_report.pdf)
+
 키보드·마우스 사용 패턴과 손가락 PPG로 업무 중 스트레스 상태를 감지하는 모델 코드.
 
 데스크톱 펫 서비스 케어퐁의 데이터 분석 파트를 정리한 저장소.
