@@ -1,0 +1,5 @@
+# 언어 통계 보정
+# PPG 측정 웹은 CSS·JS 를 한 파일에 담은 단일 파일 페이지라, 두 파일만으로 저장소
+# 언어 비중이 HTML 로 잡힌다. 분석 코드가 주 내용이므로 통계 집계에서 제외한다.
+ppg-web/index.html        linguist-detectable=false
+ppg-hrv/server/index.html linguist-detectable=false
