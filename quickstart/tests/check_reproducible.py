@@ -39,14 +39,16 @@ def same(a, b):
 
 
 def check_validation_samples():
+    """예시 입력을 다시 추론해 파일에 적힌 기대값과 맞춰 본다. 반환: (일치 여부, 건수)"""
     ok = True
-    for s in json.load(open(run_demo.SAMPLES, encoding="utf-8")):
+    samples = json.load(open(run_demo.SAMPLES, encoding="utf-8"))
+    for s in samples:
         r, e = kbd.predict(s["input"]), s["expected"]
         got = {"score": r["stress_score"], "prob": r["prob"], "raw_prob": r["raw_prob"],
                "level": r["level"], "imputed": r["imputed"]}
         want = {k: e[k] for k in got}
         ok &= same(got, want)
-    return ok
+    return ok, len(samples)
 
 
 def check_embedded_model():
@@ -65,8 +67,9 @@ def main():
         print("기대값 파일을 다시 썼음:", os.path.relpath(EXPECTED, ROOT))
         return 0
     expected = json.load(open(EXPECTED, encoding="utf-8"))
+    samples_ok, n_samples = check_validation_samples()
     results = [
-        ("키보드 예시 5건이 기대값과 일치", check_validation_samples()),
+        (f"키보드 예시 {n_samples}건이 기대값과 일치", samples_ok),
         ("predict.py 내장 계수와 model_v1.json 일치", check_embedded_model()),
         ("합성 입력 실행 결과가 기대값 파일과 일치", same(first, expected)),
         ("두 번 실행한 결과가 서로 일치", same(first, second)),

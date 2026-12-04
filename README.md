@@ -190,8 +190,11 @@ pip install -r requirements.txt
 
 python quickstart/demo/run_demo.py               # 합성 입력으로 두 모델 실행
 python quickstart/tests/check_reproducible.py    # 재실행 결과가 기대값과 같은지 확인
+python quickstart/tests/selftest_mutations.py    # 위 확인의 역방향 시험 (21가지)
 ```
 
+- `selftest_mutations.py`는 quickstart 폴더를 임시 폴더로 복사해 21가지로 일부러 바꾸고(모델 계수, 결측 대체값, 단계 컷, RMSSD·pNN50 계산, 피크 검출 기준, 판정 밴드, 개인화 상수, 중복 제거, 기대값 파일) 위 확인이 FAIL 을 내는지 본다. 19가지가 잡히고, 잡히지 않는 2가지(학습·현장검증 스크립트)는 실측 데이터가 있어야 돌아가는 경로여서 근거를 스크립트에 적어 뒀다.
+- 역방향 시험에서 결측 대체값 일부가 한 번도 쓰이지 않는 빈틈이 드러나, 마우스 활동만 보고된 예시를 추가해 16개 대체값이 모두 쓰이도록 했다.
 - 학습과 평가를 다시 돌리려면 SWELL-KW와 MAUS를 각 배포처에서 받아야 한다. 순서는 [docs/04_reproducibility.md](docs/04_reproducibility.md)에 있다.
 - `quickstart/keyboard_model/field_validation/`은 수집 데이터가 있어야 실행된다. 데이터를 공개하지 않으므로 코드만 뒀다.
 

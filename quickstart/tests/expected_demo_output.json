@@ -46,6 +46,30 @@
       ]
     },
     {
+      "case": "결측(마우스 활동만 보고됨)",
+      "stress_score": 59.8,
+      "prob": 0.598,
+      "raw_prob": 0.6013,
+      "level": "observe",
+      "imputed": [
+        "SnKeyStrokes",
+        "SnChars",
+        "SnSpecialKeys",
+        "SnDirectionKeys",
+        "SnErrorKeys",
+        "SnShortcutKeys",
+        "SnSpaces",
+        "CharactersRatio",
+        "ErrorKeyRatio",
+        "SnLeftClicked",
+        "SnRightClicked",
+        "SnDoubleClicked",
+        "SnWheel",
+        "SnDragged",
+        "SnMouseDistance"
+      ]
+    },
+    {
       "case": "활동0",
       "stress_score": null,
       "prob": null,
