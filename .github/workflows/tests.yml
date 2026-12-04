@@ -1,5 +1,6 @@
 # quickstart 재현성 점검 자동 실행. 데이터·학습 없이 합성 입력으로 모델 동작과
-# 두 번 실행 결과 일치를 확인한다. 표준 라이브러리만 쓴다.
+# 두 번 실행 결과 일치를 확인한다. 저장된 모델이 scikit-learn 1.8.0 산출물이라
+# requirements.txt 의 고정 버전을 그대로 설치한다.
 name: tests
 
 on:
@@ -16,5 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+      - name: 고정 버전 의존성 설치
+        run: pip install -r requirements.txt
       - name: quickstart 재현성 점검
         run: python quickstart/tests/check_reproducible.py
